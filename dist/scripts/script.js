@@ -1,28 +1,19 @@
-import { getDatabase } from "../database/connection.js";
 import { CharacterIDB } from "../database/DAO/indexedDB/CharacterIDB.js";
+import { GroupIDB } from "../database/DAO/indexedDB/GroupIDB.js";
 import { debug } from "../env.js";
-import { parseRawInputCharacters } from "../utils/parsers.js";
-const BUTTON_ID = "btnImport";
-const TEXTAREA_ID = "rawCharacters";
-var loading = true;
-var db;
-const importButton = document.getElementById(BUTTON_ID);
-const importData = document.getElementById(TEXTAREA_ID);
-async function importButtonClick() {
-    if (debug)
-        console.log("-----------------  Start import  -----------------");
-    const characters = parseRawInputCharacters(importData.value);
-    if (debug)
-        console.log(characters);
-    const characterIDB = new CharacterIDB();
-    characterIDB.saveBulk(characters);
-    if (debug)
-        console.log("-----------------  Ended import  -----------------");
+import { renderCharacters } from "../utils/renderer.js";
+const cardContainerID = 'character-card-container';
+const characterDao = new CharacterIDB();
+const groupDao = new GroupIDB();
+const characterCardContainer = document.getElementById(cardContainerID);
+var characters;
+async function retrieveCharacters() {
+    const allChars = await characterDao.getAll();
+    if (debug) {
+        console.log("allChars");
+        console.log(allChars);
+    }
+    characters = allChars;
+    renderCharacters(characters, characterCardContainer);
 }
-async function loadDatabase() {
-    db = await getDatabase();
-    if (db)
-        loading = false;
-}
-importButton.addEventListener('click', importButtonClick);
-loadDatabase();
+retrieveCharacters();

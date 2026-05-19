@@ -11,7 +11,7 @@ const importData = document.getElementById(TEXTAREA_ID);
 async function importButtonClick() {
     if (debug)
         console.log("-----------------  Start import  -----------------");
-    const characters = parseRawInputCharacters(importData.value);
+    const characters = await parseRawInputCharacters(importData.value);
     if (debug)
         console.log(characters);
     const characterIDB = new CharacterIDB();

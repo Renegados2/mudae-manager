@@ -16,7 +16,7 @@ const importData = document.getElementById(TEXTAREA_ID) as HTMLTextAreaElement;
 
 async function importButtonClick() {
     if (debug) console.log("-----------------  Start import  -----------------");
-    const characters: RawCharacter[] = parseRawInputCharacters(importData.value)
+    const characters: RawCharacter[] = await parseRawInputCharacters(importData.value)
 
     if (debug) console.log(characters);
 

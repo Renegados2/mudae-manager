@@ -1,0 +1,39 @@
+[
+    {
+        "position": 1,
+        "type": "character",
+        "id": 1,
+        "name": "pep",
+        "kakera": 3,
+        "imgUrl": "https://..."
+    },
+    {
+        "position": 2,
+        "type": "group",
+        "name": "pepito",
+        "characters": [
+            {
+                "position": 1,
+                "id": 2,
+                "name": "Roxy Migurdia",
+                "kakera": 696,
+                "imgUrl": "https://..."
+            },
+            {
+                "position": 2,
+                "id": 3,
+                "name": "Winter",
+                "kakera": 126,
+                "imgUrl": "https://..."
+            }
+        ]
+    },
+    {
+        "position": 3,
+        "type": "character",
+        "id": 5,
+        "name": "pep tercero",
+        "kakera": 3,
+        "imgUrl": "https://..."
+    }
+]

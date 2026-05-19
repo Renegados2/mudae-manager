@@ -1,5 +1,5 @@
 export default interface Group {
-    id: number; 
+    id?: number;
     name: string;
-    global_position: number;
+    global_position?: number | null;
 }

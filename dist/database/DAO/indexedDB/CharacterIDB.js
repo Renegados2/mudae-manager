@@ -20,7 +20,7 @@ export class CharacterIDB {
                 const characterToSave = {
                     name: rawChar.name,
                     kakera: rawChar.kakera,
-                    imageUrl: rawChar.imageUrl,
+                    imageBlob: rawChar.imageBlob,
                     group_id: null,
                     global_position: currentPosition,
                     group_position: null
@@ -43,6 +43,41 @@ export class CharacterIDB {
         }
         catch (error) {
             console.error("DAO Error crítico en saveBulk:", error);
+            throw error;
+        }
+    }
+    async getAll() {
+        try {
+            const db = await getDatabase();
+            const transaction = db.transaction(["Character"], "readonly");
+            const store = transaction.objectStore("Character");
+            return new Promise((resolve, reject) => {
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+        catch (error) {
+            console.error("DAO Error en CharacterIDB.getAll:", error);
+            throw error;
+        }
+    }
+    async getById(id) {
+        try {
+            const db = await getDatabase();
+            const transaction = db.transaction(["Character"], "readonly");
+            const store = transaction.objectStore("Character");
+            return new Promise((resolve, reject) => {
+                const request = store.get(id);
+                request.onsuccess = () => {
+                    const result = request.result;
+                    resolve(result ? result : null);
+                };
+                request.onerror = () => reject(request.error);
+            });
+        }
+        catch (error) {
+            console.error(`DAO Error en CharacterIDB.getById(${id}):`, error);
             throw error;
         }
     }

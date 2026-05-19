@@ -1,5 +1,6 @@
 import { debug } from "../env.js";
-export function parseRawInputCharacters(rawInput) {
+const CORS_PROXY = "https://images.weserv.nl/?url=";
+export async function parseRawInputCharacters(rawInput) {
     let characters = [];
     const lines = rawInput.split('\n');
     if (debug) {
@@ -7,13 +8,13 @@ export function parseRawInputCharacters(rawInput) {
         console.log(lines);
     }
     for (const line of lines) {
-        const character = parseRawLineCharacter(line);
+        const character = await parseRawLineCharacter(line);
         if (character)
             characters.push(character);
     }
     return characters;
 }
-function parseRawLineCharacter(line) {
+async function parseRawLineCharacter(line) {
     // name 103 ka - https://mudae.net...
     if (debug)
         console.log("---===### Parsing line: " + line + " ###===---");
@@ -33,6 +34,8 @@ function parseRawLineCharacter(line) {
         return null;
     const nameAndKakera = parts[0].trim(); // name 103 ka
     const url = parts[1].trim(); // https://mudae.net...
+    const cleanUrl = url.replace(/^https?:\/\//, '');
+    const imageUrl = CORS_PROXY + encodeURIComponent(cleanUrl);
     const dynamicPart = nameAndKakera.slice(0, -2).trim(); // name 103
     if (debug) {
         console.log("DynamicPart");
@@ -51,7 +54,7 @@ function parseRawLineCharacter(line) {
     const character = {
         name: name,
         kakera: kakeraValue,
-        imageUrl: url,
+        imageUrl: imageUrl,
     };
     console.log("Character");
     console.log(character);
