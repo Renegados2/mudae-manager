@@ -1,5 +1,9 @@
+import Character from "./character";
+
 export default interface Group {
     id?: number;
     name: string;
-    global_position?: number | null;
+    position?: number;
+    type: "group";
+    characters: Character[];
 }

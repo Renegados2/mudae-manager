@@ -1,0 +1,15 @@
+.group-card {
+    border: 2px solid #4a90d9;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 16px 0;
+    background: #f0f6ff;
+}
+
+.group-card > h2 {
+    margin: 0 0 12px 0;
+    color: #2c5f8a;
+    font-size: 1.4em;
+    border-bottom: 1px solid #4a90d9;
+    padding-bottom: 8px;
+}

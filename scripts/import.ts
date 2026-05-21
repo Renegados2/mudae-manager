@@ -1,7 +1,8 @@
 import { getDatabase } from "../database/connection.js";
-import { CharacterIDB } from "../database/DAO/indexedDB/CharacterIDB.js";
+import { DashboardIDB } from "../database/DAO/indexedDB/DashboardIDB.js";
 import { debug } from "../env.js";
-import RawCharacter from "../models/rawCharacter.js";
+import Character from "../models/character.js";
+import DashboardItem from "../models/dashboardItem.js";
 import { parseRawInputCharacters } from "../utils/parsers.js";
 
 const BUTTON_ID = "btnImport"
@@ -16,13 +17,17 @@ const importData = document.getElementById(TEXTAREA_ID) as HTMLTextAreaElement;
 
 async function importButtonClick() {
     if (debug) console.log("-----------------  Start import  -----------------");
-    const characters: RawCharacter[] = await parseRawInputCharacters(importData.value)
+    const characters: Character[] = await parseRawInputCharacters(importData.value)
 
     if (debug) console.log(characters);
 
-    const characterIDB = new CharacterIDB()
+    const dashboardItems: DashboardItem[] = characters.map(char => ({
+        ...char,
+        type: "character" as const
+    }));
 
-    characterIDB.saveBulk(characters)
+    const dashboardDao = new DashboardIDB()
+    await dashboardDao.saveBulk(dashboardItems)
 
     if (debug) console.log("-----------------  Ended import  -----------------");
 }

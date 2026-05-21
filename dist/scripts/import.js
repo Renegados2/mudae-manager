@@ -1,5 +1,5 @@
 import { getDatabase } from "../database/connection.js";
-import { CharacterIDB } from "../database/DAO/indexedDB/CharacterIDB.js";
+import { DashboardIDB } from "../database/DAO/indexedDB/DashboardIDB.js";
 import { debug } from "../env.js";
 import { parseRawInputCharacters } from "../utils/parsers.js";
 const BUTTON_ID = "btnImport";
@@ -14,8 +14,12 @@ async function importButtonClick() {
     const characters = await parseRawInputCharacters(importData.value);
     if (debug)
         console.log(characters);
-    const characterIDB = new CharacterIDB();
-    characterIDB.saveBulk(characters);
+    const dashboardItems = characters.map(char => ({
+        ...char,
+        type: "character"
+    }));
+    const dashboardDao = new DashboardIDB();
+    await dashboardDao.saveBulk(dashboardItems);
     if (debug)
         console.log("-----------------  Ended import  -----------------");
 }

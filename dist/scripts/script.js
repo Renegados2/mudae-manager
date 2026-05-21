@@ -1,19 +1,16 @@
-import { CharacterIDB } from "../database/DAO/indexedDB/CharacterIDB.js";
-import { GroupIDB } from "../database/DAO/indexedDB/GroupIDB.js";
+import { DashboardIDB } from "../database/DAO/indexedDB/DashboardIDB.js";
 import { debug } from "../env.js";
 import { renderCharacters } from "../utils/renderer.js";
 const cardContainerID = 'character-card-container';
-const characterDao = new CharacterIDB();
-const groupDao = new GroupIDB();
+const dashboardDao = new DashboardIDB();
 const characterCardContainer = document.getElementById(cardContainerID);
-var characters;
+const PLACEHOLDER_IMG = "https://images.weserv.nl/?url=i.imgur.com/fR1XGEW.jpeg";
 async function retrieveCharacters() {
-    const allChars = await characterDao.getAll();
+    const items = await dashboardDao.getAll();
     if (debug) {
-        console.log("allChars");
-        console.log(allChars);
+        console.log("Dashboard items:");
+        console.log(items);
     }
-    characters = allChars;
-    renderCharacters(characters, characterCardContainer);
+    renderCharacters(items, characterCardContainer);
 }
 retrieveCharacters();

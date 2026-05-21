@@ -2,6 +2,12 @@ import { database, debug } from "../env.js";
 export function upgradeDatabase(db, transaction) {
     if (debug)
         console.log(`Iniciando la automatización para la base de datos: ${database.name}`);
+    const oldStores = ["Character", "Group"];
+    oldStores.forEach(storeName => {
+        if (db.objectStoreNames.contains(storeName)) {
+            db.deleteObjectStore(storeName);
+        }
+    });
     database.tables.forEach((table) => {
         let store;
         // Tables

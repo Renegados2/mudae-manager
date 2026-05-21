@@ -1,5 +1,6 @@
 import { debug } from "../env.js";
 const CORS_PROXY = "https://images.weserv.nl/?url=";
+const SUFFIX = "&n=-1";
 export async function parseRawInputCharacters(rawInput) {
     let characters = [];
     const lines = rawInput.split('\n');
@@ -8,13 +9,13 @@ export async function parseRawInputCharacters(rawInput) {
         console.log(lines);
     }
     for (const line of lines) {
-        const character = await parseRawLineCharacter(line);
+        const character = parseRawLineCharacter(line);
         if (character)
             characters.push(character);
     }
     return characters;
 }
-async function parseRawLineCharacter(line) {
+function parseRawLineCharacter(line) {
     // name 103 ka - https://mudae.net...
     if (debug)
         console.log("---===### Parsing line: " + line + " ###===---");
@@ -35,7 +36,8 @@ async function parseRawLineCharacter(line) {
     const nameAndKakera = parts[0].trim(); // name 103 ka
     const url = parts[1].trim(); // https://mudae.net...
     const cleanUrl = url.replace(/^https?:\/\//, '');
-    const imageUrl = CORS_PROXY + encodeURIComponent(cleanUrl);
+    const finalUrl = cleanUrl.includes("imgur") ? "i." + cleanUrl : cleanUrl;
+    const imgUrl = CORS_PROXY + encodeURIComponent(finalUrl) + SUFFIX;
     const dynamicPart = nameAndKakera.slice(0, -2).trim(); // name 103
     if (debug) {
         console.log("DynamicPart");
@@ -46,7 +48,7 @@ async function parseRawLineCharacter(line) {
         console.log("LastSpaceIndex");
         console.log(lastSpaceIndex);
     }
-    if (lastSpaceIndex == -1)
+    if (lastSpaceIndex === -1)
         return null;
     const name = dynamicPart.substring(0, lastSpaceIndex).trim(); // name
     const kakeraStr = dynamicPart.substring(lastSpaceIndex + 1); // "103"
@@ -54,7 +56,7 @@ async function parseRawLineCharacter(line) {
     const character = {
         name: name,
         kakera: kakeraValue,
-        imageUrl: imageUrl,
+        imgUrl: imgUrl,
     };
     console.log("Character");
     console.log(character);

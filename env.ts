@@ -8,27 +8,17 @@ export const database: DatabaseConfig = {
     name: "MudaeManager",
     tables: [
         {
-            name: "Group",
-            keyPath: "id",
-            indexes: [
-                {
-                    alias: "by_global_position",
-                    field: "global_position"
-                }
-            ]
-        },
-        {
-            name: "Character",
+            name: "DashboardItems",
             keyPath: "id",
             autoIncrement: true,
             indexes: [
                 {
-                    alias: "by_global_position",
-                    field: "global_position"
+                    alias: "by_position",
+                    field: "position"
                 },
                 {
-                    alias: "by_group_and_position",
-                    field: ['group_id', 'group_position']
+                    alias: "by_name",
+                    field: "name"
                 }
             ]
         }
