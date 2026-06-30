@@ -11,17 +11,7 @@ export function upgradeDatabase(db, transaction) {
     database.tables.forEach((table) => {
         let store;
         // Tables
-        if (!db.objectStoreNames.contains(table.name)) {
-            store = db.createObjectStore(table.name, {
-                keyPath: table.keyPath,
-                autoIncrement: table.autoIncrement
-            });
-            if (debug)
-                console.log(`Tabla creada de forma automatizada: ${table.name}`);
-        }
-        else {
-            store = transaction.objectStore(table.name);
-        }
+        store = createTable(table, db, transaction);
         // indexes
         if (table.indexes && table.indexes.length > 0) {
             table.indexes.forEach((idx) => {
@@ -37,4 +27,19 @@ export function upgradeDatabase(db, transaction) {
     });
     if (debug)
         console.log("¡Estructura generada al 100% mediante Arrays!");
+}
+function createTable(table, db, transaction) {
+    let result;
+    if (!db.objectStoreNames.contains(table.name)) {
+        result = db.createObjectStore(table.name, {
+            keyPath: table.keyPath,
+            autoIncrement: table.autoIncrement
+        });
+        if (debug)
+            console.log(`Tabla creada de forma automatizada: ${table.name}`);
+    }
+    else {
+        result = transaction.objectStore(table.name);
+    }
+    return result;
 }

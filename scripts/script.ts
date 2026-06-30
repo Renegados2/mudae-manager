@@ -9,8 +9,6 @@ const dashboardDao = new DashboardIDB();
 
 const characterCardContainer: HTMLDivElement = document.getElementById(cardContainerID) as HTMLDivElement
 
-const PLACEHOLDER_IMG = "https://images.weserv.nl/?url=i.imgur.com/fR1XGEW.jpeg";
-
 
 
 async function retrieveCharacters() {

@@ -4,7 +4,6 @@ import { renderCharacters } from "../utils/renderer.js";
 const cardContainerID = 'character-card-container';
 const dashboardDao = new DashboardIDB();
 const characterCardContainer = document.getElementById(cardContainerID);
-const PLACEHOLDER_IMG = "https://images.weserv.nl/?url=i.imgur.com/fR1XGEW.jpeg";
 async function retrieveCharacters() {
     const items = await dashboardDao.getAll();
     if (debug) {

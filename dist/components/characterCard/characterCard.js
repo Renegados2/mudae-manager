@@ -1,13 +1,16 @@
 import { DashboardIDB } from "../../database/DAO/indexedDB/DashboardIDB.js";
+import { addStyle } from "../../utils/styleImport.js";
+const stylePath = '.\\components\\characterCard\\characterCard.css';
+const linkId = "characterCard";
 export class CharacterCard {
     dashboardIDB = new DashboardIDB();
-    linkId = "characterCard";
     character;
     onDeleteCallback;
     constructor(character) {
         this.character = character;
         this.onDeleteCallback = (id) => { if (id != -1)
             this.dashboardIDB.delete(id); };
+        addStyle(linkId, stylePath);
     }
     render() {
         const card = document.createElement('div');
@@ -32,12 +35,6 @@ export class CharacterCard {
                     card.remove();
                 }
             });
-        }
-        if (!document.getElementById(this.linkId)) {
-            const link = document.createElement('link');
-            link.id = this.linkId;
-            link.href = '.\\components\\characterCard\\characterCard.css';
-            document.head.appendChild(link);
         }
         return card;
     }
