@@ -3,7 +3,7 @@ import Group from "../../models/group";
 import { addStyle } from "../../utils/styleImport.js";
 
 const stylePath = '.\\components\\groupCard\\groupCard.css'
-const linkId = "characterCard"
+const linkId = "groupCard"
 
 export class GroupCard {
     private dashboardIDB = new DashboardIDB()
@@ -13,7 +13,7 @@ export class GroupCard {
 
     constructor(group: Group) {
         this.group = group
-        this.onDeleteCallback = (id) => { if (id != -1) this.dashboardIDB.delete(id) }
+        this.onDeleteCallback = (id) => { if (id != -1) this.dashboardIDB.deleteGroup(id) }
         addStyle(linkId, stylePath)
     }
 
