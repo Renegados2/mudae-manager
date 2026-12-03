@@ -1,0 +1,95 @@
+.group-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.group-card .group-card-shell {
+  background: var(--surface);
+  border: 1px solid var(--bg-elev);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.group-card .group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  background: rgba(0, 0, 0, 0.08);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.group-card .group-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.group-card .group-meta {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.group-card .delButton {
+  appearance: none;
+  border: 0;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--transition), background var(--transition);
+}
+
+.group-card .delButton:hover {
+  color: #fff;
+  background: var(--danger-bg);
+}
+
+.group-card .delButton:active {
+  background: rgba(218, 55, 60, 0.18);
+}
+
+.group-card .group-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 20px;
+  min-height: 72px;
+}
+
+.group-card .group-info:empty::before {
+  content: 'No characters in this group yet.';
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--muted-dark);
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.group-card .group-info .character-card .char-card {
+  box-shadow: none;
+}
+
+.group-card .group-info .character-card .char-card:hover,
+.group-card .group-info .character-card .char-card:focus-within {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+@media (max-width: 720px) {
+  .group-card .group-header {
+    padding: 14px 16px;
+  }
+  .group-card .group-info {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+    padding: 16px;
+  }
+}

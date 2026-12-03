@@ -5,13 +5,48 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="styles/base.css">
     <link rel="stylesheet" href="styles/index.css">
     <title>View characters | Mudae Manager</title>
 </head>
 
 <body>
-    <h1>Characters</h1>
-    <div id="character-card-container"></div>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon" aria-hidden="true">MM</div>
+                <div class="brand-text">
+                    <p class="brand-name">Mudae Manager</p>
+                    <p class="brand-sub">Collection</p>
+                </div>
+            </div>
+            <nav class="sidebar-nav" aria-label="Primary">
+                <p class="nav-section">Navigation</p>
+                <a class="nav-item is-active" href="index.html">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+                    <span>Characters</span>
+                </a>
+                <a class="nav-item" href="import.html">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Import</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <p class="sidebar-hint">Local IndexedDB</p>
+            </div>
+        </aside>
+        <div class="main-pane">
+            <header class="content-header">
+                <div>
+                    <h1 class="page-title">Characters</h1>
+                    <p class="page-subtitle">Your Mudae collection at a glance.</p>
+                </div>
+            </header>
+            <main class="page-content">
+                <div id="character-card-container" class="card-grid"></div>
+            </main>
+        </div>
+    </div>
     <script type="module" src="dist/scripts/script.js"></script>
 </body>
 

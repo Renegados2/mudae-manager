@@ -1,6 +1,6 @@
 import { DashboardIDB } from "../../database/DAO/indexedDB/DashboardIDB.js";
 import { addStyle } from "../../utils/styleImport.js";
-const stylePath = '.\\components\\characterCard\\characterCard.css';
+const stylePath = './components/characterCard/characterCard.css';
 const linkId = "characterCard";
 export class CharacterCard {
     dashboardIDB = new DashboardIDB();
@@ -19,11 +19,11 @@ export class CharacterCard {
         /* html */
         card.innerHTML = `
             <div class="char-card">
-                <button class="delButton">Delete</button>
-                <img src="${this.character.imgUrl}" alt="${this.character.name}" class=char-img>
+                <button class="delButton" type="button" aria-label="Delete ${this.character.name}">Delete</button>
+                <img src="${this.character.imgUrl}" alt="${this.character.name}" class="char-img" loading="lazy">
                 <div class="char-info">
                     <h3 class="char-name">${this.character.name}</h3>
-                    <p>${this.character.kakera} <img src="/assets/kakera.webp" class="char-kakera"></p>
+                    <p class="char-meta"><span class="char-kakera-value">${this.character.kakera}</span> <img src="/assets/kakera.webp" alt="Kakera" class="char-kakera"></p>
                 </div>
             </div>
         `;
