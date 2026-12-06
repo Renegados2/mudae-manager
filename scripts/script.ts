@@ -2,6 +2,7 @@ import { DashboardIDB } from "../database/DAO/indexedDB/DashboardIDB.js";
 import { debug } from "../env.js";
 import DashboardItem from "../models/dashboardItem.js";
 import { renderCharacters } from "../utils/renderer.js";
+import { enableDragSort } from "../utils/dragSort.js";
 
 const cardContainerID = 'character-card-container'
 
@@ -20,5 +21,7 @@ async function retrieveCharacters() {
 
     renderCharacters(items, characterCardContainer)
 }
+
+enableDragSort(characterCardContainer, (id, newPosition) => dashboardDao.changePosition(id, newPosition))
 
 retrieveCharacters()

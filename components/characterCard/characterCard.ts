@@ -24,6 +24,10 @@ export class CharacterCard {
 
         card.className = "character-card"
         card.id = 'char-' + this.character.id
+        if (this.character.id !== undefined) {
+            card.dataset.itemId = String(this.character.id)
+            card.dataset.itemType = "character"
+        }
         /* html */
         card.innerHTML = `
             <div class="char-card">

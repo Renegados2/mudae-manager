@@ -22,6 +22,10 @@ export class GroupCard {
 
         card.className = "group-card"
         card.id = 'group-' + this.group.id
+        if (this.group.id !== undefined) {
+            card.dataset.itemId = String(this.group.id)
+            card.dataset.itemType = "group"
+        }
         /* html */
         card.innerHTML = `
             <div class="group-card-shell">

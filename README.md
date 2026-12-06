@@ -67,6 +67,18 @@ Nombre 103 ka - https://...
 
 Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
 
+## Tests
+
+Los tests viven en `tests/` con su propio `package.json` (solo dependencias de desarrollo; la app sigue sin dependencias). Usan el runner nativo de Node (`node --test`), jsdom y fake-indexeddb. Requieren Node 22 o superior.
+
+```powershell
+cd tests
+npm install   # solo la primera vez
+npm test      # compila con tsc y ejecuta los tests
+```
+
+Cubren la lógica de reordenado, los eventos de drag & drop sobre el DOM y la persistencia del orden en IndexedDB.
+
 ## Estructura del proyecto
 
 ```text
