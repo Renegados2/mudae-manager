@@ -4,11 +4,21 @@
  * - `computeReorder` es lógica pura (sin DOM) para poder testearla aislada.
  * - `enableDragSort` engancha los eventos HTML5 de drag & drop al contenedor.
  *
- * Cada card de primer nivel debe tener `data-item-id` (y opcionalmente
- * `data-item-type="group"` para los grupos, que ocupan todo el ancho).
+ * Cada card de primer nivel debe tener `data-item-id` y `data-item-type` ("character" | "group").
+ * Si el contenedor tiene `data-group-id`, las cards pertenecen a esa categoría.
  */
 
 export type ReorderHandler = (id: number, newPosition: number) => Promise<void> | void;
+
+/** Tipo MIME del arrastre de un personaje (para soltarlo en la barra lateral). El tipo del item va en el nombre
+ *  porque en `dragover` solo se pueden leer los tipos, no los datos. */
+export const CHARACTER_MIME = "application/x-mudae-character";
+
+export interface DragPayload {
+    id: number;
+    /** Categoría de la que sale, o null si viene del dashboard global. */
+    groupId: number | null;
+}
 
 const CARD_SELECTOR = "[data-item-id]";
 const CLASS_DRAGGING = "is-dragging";
@@ -84,13 +94,10 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         dragged = null;
     };
 
+    // Todas las cards comparten fila en la cuadrícula: antes/después según la mitad horizontal.
     const dropPlacement = (e: DragEvent, target: HTMLElement): boolean => {
         const rect = target.getBoundingClientRect();
-        // Los grupos ocupan toda la fila: se decide por la mitad vertical.
-        // Las cards de personaje comparten fila: por la mitad horizontal.
-        return target.dataset.itemType === "group"
-            ? e.clientY > rect.top + rect.height / 2
-            : e.clientX > rect.left + rect.width / 2;
+        return e.clientX > rect.left + rect.width / 2;
     };
 
     const onDragStart = (e: DragEvent) => {
@@ -102,6 +109,11 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         if (e.dataTransfer) {
             e.dataTransfer.effectAllowed = "move";
             e.dataTransfer.setData("text/plain", card.dataset.itemId ?? ""); // Firefox lo exige
+            const payload: DragPayload = {
+                id: cardId(card),
+                groupId: container.dataset.groupId ? Number(container.dataset.groupId) : null,
+            };
+            e.dataTransfer.setData(`application/x-mudae-${card.dataset.itemType ?? "character"}`, JSON.stringify(payload));
         }
         // Diferido para que el "fantasma" del drag no salga ya atenuado.
         setTimeout(() => { if (dragged === card) card.classList.add(CLASS_DRAGGING); }, 0);

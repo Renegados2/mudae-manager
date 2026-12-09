@@ -9,12 +9,12 @@ export class CharacterCard {
     private dashboardIDB = new DashboardIDB()
 
     private character: Character;
-    private onDeleteCallback?: (id: number) => void;
+    private onDeleteCallback?: (id: number) => void | Promise<void>;
 
 
-    constructor(character: Character) {
+    constructor(character: Character, options: { onDelete?: (id: number) => void | Promise<void> } = {}) {
         this.character = character
-        this.onDeleteCallback = (id) => { if (id != -1) this.dashboardIDB.delete(id) }
+        this.onDeleteCallback = options.onDelete ?? ((id) => { if (id != -1) this.dashboardIDB.delete(id) })
 
         addStyle(linkId, stylePath)
     }

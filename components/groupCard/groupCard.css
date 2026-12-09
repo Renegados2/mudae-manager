@@ -1,95 +1,158 @@
 .group-card {
-  grid-column: 1 / -1;
   min-width: 0;
+  cursor: pointer;
 }
 
 .group-card .group-card-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--bg-elev);
   border-radius: var(--radius);
-  overflow: hidden;
+  transition: background var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 
-.group-card .group-header {
+.group-card:hover .group-card-shell,
+.group-card:focus-visible .group-card-shell {
+  background: var(--surface-hover);
+  border-color: var(--line);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-elev);
+}
+
+/* Portada: mosaico con los primeros personajes de la categoría */
+.group-card .group-cover {
+  display: grid;
+  gap: 2px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--bg-elev);
+}
+
+.group-card .cover-1 {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.group-card .cover-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.group-card .cover-3,
+.group-card .cover-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.group-card .cover-3 .cover-img:nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.group-card .cover-img {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.group-card .cover-0 {
+  place-items: center;
+  color: var(--muted-dark);
+  font-size: 56px;
+  font-weight: 600;
+}
+
+.group-card .group-info {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  background: rgba(0, 0, 0, 0.08);
-  border-bottom: 1px solid var(--line-soft);
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  flex: 1;
+  min-width: 0;
 }
 
 .group-card .group-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.35;
   color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7em;
+}
+
+.group-card .group-hash {
+  margin-right: 4px;
+  color: var(--muted-dark);
+  font-weight: 500;
 }
 
 .group-card .group-meta {
-  margin: 2px 0 0;
-  color: var(--muted);
+  margin: auto 0 0;
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
   font-size: 13px;
+  font-weight: 600;
 }
 
 .group-card .delButton {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
   appearance: none;
   border: 0;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: 4px;
-  background: transparent;
+  background: rgba(30, 31, 34, 0.72);
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--transition), background var(--transition);
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--transition), transform var(--transition), background var(--transition), color var(--transition);
+}
+
+.group-card:hover .delButton,
+.group-card:focus-within .delButton,
+.group-card .delButton:focus-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .group-card .delButton:hover {
+  background: var(--danger);
   color: #fff;
-  background: var(--danger-bg);
 }
 
-.group-card .delButton:active {
-  background: rgba(218, 55, 60, 0.18);
-}
-
-.group-card .group-info {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-  padding: 20px;
-  min-height: 72px;
-}
-
-.group-card .group-info:empty::before {
-  content: 'No characters in this group yet.';
-  display: block;
-  grid-column: 1 / -1;
-  color: var(--muted-dark);
-  font-size: 14px;
-  padding: 8px 0;
-}
-
-.group-card .group-info .character-card .char-card {
-  box-shadow: none;
-}
-
-.group-card .group-info .character-card .char-card:hover,
-.group-card .group-info .character-card .char-card:focus-within {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+@media (hover: none) {
+  .group-card .delButton {
+    opacity: 1;
+    transform: none;
+    background: rgba(30, 31, 34, 0.85);
+  }
 }
 
 @media (max-width: 720px) {
-  .group-card .group-header {
-    padding: 14px 16px;
-  }
   .group-card .group-info {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-    padding: 16px;
+    padding: 10px;
+  }
+  .group-card .group-title {
+    font-size: 14px;
   }
 }

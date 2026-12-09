@@ -7,6 +7,7 @@ export interface DashboardDAO {
     delete(id: number): Promise<void>;
     getById(id: number): Promise<DashboardItem | null>;
     changePosition(id: number, newPos: number): Promise<void>;
+    changePositionInGroup(groupId: number, characterId: number, newPos: number): Promise<void>;
     getByName(name: string): Promise<DashboardItem | null>;
     addCharacterToGroup(characterId: number, groupId: number): Promise<void>;
     removeCharacterFromGroup(characterId: number, groupId: number): Promise<void>;

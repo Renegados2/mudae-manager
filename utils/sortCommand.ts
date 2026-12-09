@@ -2,7 +2,7 @@ import DashboardItem from "../models/dashboardItem";
 
 /** Mudae: `$sm <personaje 1> $ <personaje 2> $ ...` pone esos personajes al principio de la colección. */
 export const SORT_PREFIX = "$sm ";
-export const SORT_SEPARATOR = " $ ";
+export const SORT_SEPARATOR = "$";
 export const MAX_COMMAND_LENGTH = 2000; // límite de caracteres de un mensaje de Discord
 
 export interface SortCommands {

@@ -14,9 +14,14 @@ export class DashboardIDB implements DashboardDAO {
         }
 
         try {
-            const existingNames = new Set(
-                (await this.getAll()).map(i => i.name)
-            );
+            // Los personajes que ya están dentro de una categoría también cuentan como existentes.
+            const existingNames = new Set<string>();
+            for (const existing of await this.getAll()) {
+                existingNames.add(existing.name);
+                if (existing.type === "group") {
+                    for (const c of existing.characters ?? []) existingNames.add(c.name);
+                }
+            }
 
             const newItems = items.filter(item => !existingNames.has(item.name));
 
@@ -218,6 +223,50 @@ export class DashboardIDB implements DashboardDAO {
         }
     }
 
+    public async changePositionInGroup(groupId: number, characterId: number, newPos: number): Promise<void> {
+        try {
+            const db = await getDatabase();
+            const transaction = db.transaction(["DashboardItems"], "readwrite");
+            const store = transaction.objectStore("DashboardItems");
+
+            // Lectura y escritura en la misma transacción: nada puede colarse entre medias.
+            const request = store.get(groupId);
+            request.onsuccess = () => {
+                const group = request.result as DashboardItem | undefined;
+                if (!group || group.type !== "group") {
+                    console.warn(`DashboardDAO: No se encontró ningún grupo con id ${groupId}`);
+                    return;
+                }
+
+                const from = group.characters.findIndex(c => c.id === characterId);
+                if (from === -1) {
+                    console.warn(`DashboardDAO: El personaje ${characterId} no está en el grupo '${group.name}'`);
+                    return;
+                }
+
+                const [moved] = group.characters.splice(from, 1);
+                group.characters.splice(newPos - 1, 0, moved);
+                group.characters.forEach((c, i) => { c.position = i + 1; });
+                store.put(group);
+            };
+
+            return new Promise((resolve, reject) => {
+                transaction.oncomplete = () => {
+                    if (debug) console.log(`DashboardDAO: Orden del grupo ${groupId} actualizado.`);
+                    resolve();
+                };
+                transaction.onerror = () => {
+                    console.error("DashboardDAO: Error al guardar el orden del grupo:", transaction.error);
+                    reject(transaction.error);
+                };
+            });
+
+        } catch (error) {
+            console.error("DashboardDAO: Error crítico en changePositionInGroup:", error);
+            throw error;
+        }
+    }
+
     public async addCharacterToGroup(characterId: number, groupId: number): Promise<void> {
         try {
             const items = await this.getAll();
@@ -240,8 +289,9 @@ export class DashboardIDB implements DashboardDAO {
             items.splice(charIndex, 1);
 
             const nextPos = group.characters.length + 1;
+            const { type: _type, ...plainCharacter } = character;
             group.characters.push({
-                ...character,
+                ...plainCharacter,
                 position: nextPos
             });
 
@@ -328,6 +378,9 @@ export class DashboardIDB implements DashboardDAO {
     public async createGroup(name: string): Promise<number> {
         const existing = await this.getByName(name);
         if (existing) {
+            if (existing.type !== "group") {
+                throw new Error(`Ya existe un personaje llamado '${name}'`);
+            }
             if (debug) console.log(`DashboardDAO: Grupo '${name}' ya existe.`);
             return existing.id!;
         }

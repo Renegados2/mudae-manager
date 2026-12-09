@@ -4,6 +4,7 @@ import { debug } from "../env.js";
 import Character from "../models/character.js";
 import DashboardItem from "../models/dashboardItem.js";
 import { parseRawInputCharacters } from "../utils/parsers.js";
+import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
@@ -38,5 +39,7 @@ async function loadDatabase() {
 }
 
 importButton.addEventListener('click', importButtonClick)
+
+mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 
 loadDatabase()

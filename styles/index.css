@@ -183,6 +183,10 @@
   border-radius: var(--radius);
 }
 
+.card-grid[data-view="channel"]:empty::before {
+  content: 'This category is empty. Drag characters onto it from the sidebar.';
+}
+
 @media (max-width: 900px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -265,16 +269,3 @@
 
 .card-grid > .drop-before::before { left: -10px; }
 .card-grid > .drop-after::after { right: -10px; }
-
-.card-grid > .group-card.drop-before::before,
-.card-grid > .group-card.drop-after::after {
-  top: auto;
-  bottom: auto;
-  left: 0;
-  right: 0;
-  width: auto;
-  height: 4px;
-}
-
-.card-grid > .group-card.drop-before::before { top: -10px; }
-.card-grid > .group-card.drop-after::after { bottom: -10px; }

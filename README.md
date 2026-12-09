@@ -67,6 +67,17 @@ Nombre 103 ka - https://...
 
 Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
 
+## Categorías (canales)
+
+Las categorías funcionan como canales de Discord y aparecen en la barra lateral como `# nombre`.
+
+- **Crear:** pulsa `+` junto a *Categories*, escribe el nombre y Enter.
+- **Meter un personaje:** arrástralo desde el dashboard sobre el canal de la barra lateral. Para sacarlo, arrástralo desde el canal sobre *Characters*.
+- **Abrir:** haz clic en el canal o en su tarjeta del dashboard. Dentro puedes ordenar los personajes con drag & drop.
+- **Tarjeta en el dashboard:** la portada es un mosaico con los primeros personajes de la categoría (1: completo · 2: lado a lado · 3: dos arriba y uno abajo a todo el ancho · 4 o más: 2×2).
+- **Sort command:** el botón de la cabecera genera los comandos `$sm` con todos los personajes, expandiendo cada categoría en su sitio y con el orden de la categoría.
+- **Borrar una categoría** borra también los personajes que contiene (pide confirmación).
+
 ## Tests
 
 Los tests viven en `tests/` con su propio `package.json` (solo dependencias de desarrollo; la app sigue sin dependencias). Usan el runner nativo de Node (`node --test`), jsdom y fake-indexeddb. Requieren Node 22 o superior.

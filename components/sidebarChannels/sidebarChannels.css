@@ -1,0 +1,87 @@
+.channel-section {
+  margin-top: 8px;
+}
+
+.channel-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 4px;
+}
+
+.channel-add {
+  appearance: none;
+  border: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--transition), background var(--transition);
+}
+
+.channel-add:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.channel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.channel-item {
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.channel-hash {
+  flex-shrink: 0;
+  width: 20px;
+  text-align: center;
+  color: var(--muted-dark);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.channel-item:hover .channel-hash,
+.channel-item.is-active .channel-hash {
+  color: var(--text);
+}
+
+.channel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-item.is-drop-target {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  outline: 1px dashed var(--accent);
+}
+
+.channel-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.channel-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.channel-input.is-invalid {
+  border-color: var(--danger);
+}

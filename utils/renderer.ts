@@ -16,6 +16,16 @@ export function renderCharacters(items: DashboardItem[], parentDiv: HTMLDivEleme
     }
 }
 
+export function renderGroupCharacters(
+    group: Group,
+    parentDiv: HTMLDivElement,
+    onDelete: (characterId: number) => void | Promise<void>
+) {
+    for (const character of group.characters ?? []) {
+        parentDiv.appendChild(new CharacterCard(character, { onDelete }).render());
+    }
+}
+
 function renderCharacter(item: Character, parentDiv: HTMLDivElement) {
     const card = new CharacterCard(item);
     parentDiv.appendChild(card.render());
