@@ -1,0 +1,118 @@
+.search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(280px, 40vw);
+  margin-left: auto;
+  color: var(--muted);
+  background: var(--input-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition), width var(--transition);
+}
+
+.search-bar:focus-within {
+  border-color: var(--accent);
+  width: min(360px, 50vw);
+}
+
+/* El botón de ordenar va justo detrás: ya no necesita empujar con margin-left:auto */
+.content-header .search-bar + .sort-command-btn {
+  margin-left: 12px;
+}
+
+.search-icon {
+  width: 16px;
+  height: 16px;
+  margin-left: 10px;
+  flex-shrink: 0;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  color: var(--text-normal);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: var(--muted-dark);
+}
+
+.search-hint {
+  margin-right: 8px;
+  padding: 2px 6px;
+  color: var(--muted);
+  background: var(--bg-elev);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.search-bar:focus-within .search-hint,
+.search-bar.has-value .search-hint {
+  display: none;
+}
+
+.search-clear {
+  display: none;
+  appearance: none;
+  border: 0;
+  margin-right: 4px;
+  padding: 2px 8px;
+  color: var(--muted);
+  background: transparent;
+  border-radius: 4px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.search-bar.has-value .search-clear {
+  display: block;
+}
+
+.card-grid > .is-search-hidden {
+  display: none !important;
+}
+
+.card-grid[data-no-results]::before {
+  content: attr(data-no-results);
+  display: block;
+  grid-column: 1 / -1;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 720px) {
+  .content-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .search-bar,
+  .search-bar:focus-within {
+    order: 3;
+    flex: 1 1 100%;
+    width: auto;
+    margin-left: 0;
+  }
+
+  .content-header .search-bar + .sort-command-btn {
+    margin-left: auto;
+  }
+}

@@ -6,6 +6,7 @@ import { enableDragSort } from "../utils/dragSort.js";
 import { currentChannelId, notifyDataChanged, onDataChanged } from "../utils/channels.js";
 import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountSearchBar } from "../components/searchBar/searchBar.js";
 
 const cardContainerID = 'character-card-container'
 
@@ -81,6 +82,8 @@ window.addEventListener('hashchange', render)
 onDataChanged(render)
 
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+// La barra de búsqueda va antes que el botón: el CSS los coloca por orden.
+mountSearchBar(document.querySelector<HTMLElement>('.content-header'), characterCardContainer)
 mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), () => dashboardDao.getAll())
 
 render()

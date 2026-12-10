@@ -78,6 +78,10 @@ Las categorías funcionan como canales de Discord y aparecen en la barra lateral
 - **Sort command:** el botón de la cabecera genera los comandos `$sm` con todos los personajes, expandiendo cada categoría en su sitio y con el orden de la categoría.
 - **Borrar una categoría** borra también los personajes que contiene (pide confirmación).
 
+## Búsqueda
+
+La barra de la cabecera del dashboard filtra en vivo las tarjetas por nombre (sin distinguir mayúsculas ni tildes; con varias palabras deben aparecer todas). Una categoría aparece también si coincide alguno de sus personajes. `Ctrl+K` (`⌘K` en Mac) la enfoca desde cualquier punto de la página; `Esc` borra la búsqueda y, con la barra vacía, sale del campo. Al cambiar entre el dashboard y un canal la búsqueda se vacía.
+
 ## Tests
 
 Los tests viven en `tests/` con su propio `package.json` (solo dependencias de desarrollo; la app sigue sin dependencias). Usan el runner nativo de Node (`node --test`), jsdom y fake-indexeddb. Requieren Node 22 o superior.

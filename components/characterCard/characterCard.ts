@@ -24,6 +24,7 @@ export class CharacterCard {
 
         card.className = "character-card"
         card.id = 'char-' + this.character.id
+        card.dataset.search = this.character.name
         if (this.character.id !== undefined) {
             card.dataset.itemId = String(this.character.id)
             card.dataset.itemType = "character"

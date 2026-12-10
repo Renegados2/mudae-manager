@@ -2,7 +2,8 @@ import DashboardItem from "../../../models/dashboardItem";
 
 export interface DashboardDAO {
     getAll(): Promise<DashboardItem[]>;
-    saveBulk(items: DashboardItem[]): Promise<void>;
+    /** Guarda los items que aún no existen y devuelve cuántos se añadieron. */
+    saveBulk(items: DashboardItem[]): Promise<number>;
     save(item: DashboardItem): Promise<number>;
     delete(id: number): Promise<void>;
     getById(id: number): Promise<DashboardItem | null>;

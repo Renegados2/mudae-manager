@@ -286,3 +286,111 @@
   #rawCharacters { min-height: 260px; }
   #btnImport { width: 100%; }
 }
+
+/* Botón de importar: estados idle / loading / success / error */
+#btnImport {
+  --success: #23a559;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 160px;
+  overflow: hidden;
+}
+
+#btnImport .btn-spinner,
+#btnImport .btn-check {
+  display: none;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+#btnImport[data-state="loading"] {
+  background: var(--accent-hover);
+  cursor: progress;
+}
+
+#btnImport[data-state="loading"] .btn-spinner {
+  display: block;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: import-spin 700ms linear infinite;
+}
+
+#btnImport[data-state="loading"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.2) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: import-sheen 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+#btnImport[data-state="success"] {
+  background: var(--success);
+  cursor: default;
+  animation: import-pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+#btnImport[data-state="success"] .btn-check {
+  display: block;
+}
+
+#btnImport[data-state="success"] .btn-check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: import-draw 380ms 120ms ease-out forwards;
+}
+
+#btnImport[data-state="error"] {
+  background: var(--danger);
+  animation: import-shake 420ms;
+}
+
+.import-status {
+  flex: 1;
+  margin: 0 16px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.import-status[data-kind="success"] { color: #3ba55d; }
+.import-status[data-kind="error"] { color: #f23f42; }
+
+.import-actions {
+  align-items: center;
+}
+
+.import-panel {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.import-panel.is-leaving {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+@keyframes import-spin { to { transform: rotate(360deg); } }
+@keyframes import-sheen { to { transform: translateX(100%); } }
+@keyframes import-draw { to { stroke-dashoffset: 0; } }
+@keyframes import-pop {
+  0% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes import-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@media (max-width: 900px) {
+  .import-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+  .import-status { order: -1; margin: 0; }
+}

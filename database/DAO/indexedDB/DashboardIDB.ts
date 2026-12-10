@@ -7,10 +7,10 @@ import { DashboardDAO } from "../interfaces/DashboardDAO";
 
 export class DashboardIDB implements DashboardDAO {
 
-    public async saveBulk(items: DashboardItem[]): Promise<void> {
+    public async saveBulk(items: DashboardItem[]): Promise<number> {
         if (items.length === 0) {
             if (debug) console.log("DashboardDAO: No hay elementos para guardar.");
-            return;
+            return 0;
         }
 
         try {
@@ -32,7 +32,7 @@ export class DashboardIDB implements DashboardDAO {
 
             if (newItems.length === 0) {
                 if (debug) console.log("DashboardDAO: Todos los elementos ya existen, nada que guardar.");
-                return;
+                return 0;
             }
 
             const db = await getDatabase();
@@ -68,7 +68,7 @@ export class DashboardIDB implements DashboardDAO {
             return new Promise((resolve, reject) => {
                 transaction.oncomplete = () => {
                     if (debug) console.log("DashboardDAO: Guardado masivo completado.");
-                    resolve();
+                    resolve(newItems.length);
                 };
                 transaction.onerror = (event) => {
                     const target = event.target as IDBTransaction;

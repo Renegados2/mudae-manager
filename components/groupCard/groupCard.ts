@@ -29,6 +29,8 @@ export class GroupCard {
         const card = document.createElement('div')
         card.className = "group-card"
         card.id = 'group-' + group.id
+        // La categoría también aparece al buscar el nombre de cualquiera de sus personajes.
+        card.dataset.search = [group.name, ...(group.characters ?? []).map(c => c.name)].join('\n')
         if (group.id !== undefined) {
             card.dataset.itemId = String(group.id)
             card.dataset.itemType = "group"
