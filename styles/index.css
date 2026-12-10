@@ -172,7 +172,7 @@
 }
 
 .card-grid:empty::before {
-  content: 'No characters imported yet. Use Import to add your  list.';
+  content: 'No characters imported yet. Use Import to add your $mmiks list.';
   display: block;
   grid-column: 1 / -1;
   padding: 40px 24px;

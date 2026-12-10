@@ -85,8 +85,10 @@ function parseRawLineCharacter(line: string): Character | null {
         imgUrl: imgUrl,
     }
 
-    console.log("Character");
-    console.log(character);
+    if (debug) {
+        console.log("Character");
+        console.log(character);
+    }
 
 
     if (debug) console.log("--==### Parsed line ###===---");

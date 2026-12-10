@@ -394,3 +394,56 @@
   .import-actions { flex-direction: column; align-items: stretch; gap: 10px; }
   .import-status { order: -1; margin: 0; }
 }
+
+/* Consejo antes de importar */
+.import-tip {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  color: var(--text-normal);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.import-tip p {
+  margin: 0;
+}
+
+.import-tip-title {
+  margin-bottom: 2px !important;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.import-tip-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+
+.import-tip code {
+  padding: 1px 5px;
+  background: var(--bg-elev);
+  border-radius: 4px;
+}
+
+.import-tip details {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.import-tip summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.import-tip details p {
+  margin-top: 6px;
+}

@@ -48,8 +48,19 @@
                         <h2 id="import-heading">Add characters to your collection</h2>
                         <p class="panel-copy">Paste the raw list from Mudae. Each character will be parsed and saved locally.</p>
                     </div>
+                    <aside class="import-tip" role="note">
+                        <svg class="import-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"></path></svg>
+                        <div>
+                            <p class="import-tip-title">Before you copy the list</p>
+                            <p>In Discord, turn off <strong>Settings › Appearance › Show embeds and link previews</strong> so the links stay as plain text and the <code>$mmiks</code> list is easy to select and copy. Turn it back on afterwards.</p>
+                            <details>
+                                <summary>Can't find it?</summary>
+                                <p>The option moves around between Discord versions: look under <em>Appearance</em>, <em>Chat</em> or <em>Text &amp; Images</em>. In a Spanish client it reads <em>Mostrar inserciones y vistas previas de enlaces</em>. While it is off, some versions also hide the embeds that bots send.</p>
+                            </details>
+                        </div>
+                    </aside>
                     <label class="field-label" for="rawCharacters">Raw character list</label>
-                    <textarea name="Character &mmiks raw input" id="rawCharacters" placeholder="Paste here  result"></textarea>
+                    <textarea name="Character $mmiks raw input" id="rawCharacters" placeholder="Paste your $mmiks result here"></textarea>
                     <div class="import-actions">
                         <button id="btnImport" type="button">Add characters</button>
                     </div>

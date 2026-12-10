@@ -1,15 +1,40 @@
-# Mudae Manager
+<div align="center">
 
-Gestor local de personajes y grupos de Mudae. Permite importar el resultado de `$mmiks`, guardar los personajes en IndexedDB y visualizarlos en tarjetas con su kakera.
+# 🎴 Mudae Manager
 
-> Aplicación 100% frontend, sin backend ni instalación de dependencias del proyecto. Los datos se guardan en el navegador (IndexedDB).
+**Tu colección de Mudae, ordenada, buscable y lista para el `$sm`.**
 
-## Requisitos
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Almacenamiento](https://img.shields.io/badge/datos-IndexedDB-5865f2)
+![100% frontend](https://img.shields.io/badge/100%25-frontend-23a559)
+![Sin dependencias](https://img.shields.io/badge/dependencias%20de%20la%20app-0-f0b232)
 
-- [Node.js](https://nodejs.org/) (incluye `npx`)
-- Un navegador moderno con soporte para IndexedDB
+</div>
 
-## Inicio rápido
+Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo en tu navegador y organízalo con tarjetas, categorías tipo canal de Discord, búsqueda y un generador del comando `$sm`.
+
+> [!NOTE]
+> Aplicación 100% frontend, sin backend ni dependencias de la app. Los datos viven en el IndexedDB de tu navegador.
+
+## ✨ Qué puedes hacer
+
+- 📥 **Importar** la lista de `$mmiks` con una animación de progreso y redirección automática al dashboard.
+- 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
+- ↕️ **Ordenar** arrastrando las tarjetas (drag & drop), en el dashboard y dentro de cada categoría.
+- 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
+- 🔎 **Buscar** en vivo con `Ctrl+K`.
+- 🧮 **Generar el comando `$sm`** con tu orden, ya troceado en mensajes de como máximo 2000 caracteres.
+
+```mermaid
+flowchart LR
+    D["Discord · $mmiks"] -->|copiar y pegar| I["Importar"]
+    I -->|parser + saveBulk| DB[("IndexedDB · MudaeManager")]
+    DB --> H["Dashboard · tarjetas, categorías, búsqueda"]
+    H -->|tu orden| S["Sort command · $sm ..."]
+    S -->|pegar en Discord| D
+```
+
+## 🚀 Inicio rápido
 
 Desde la raíz del proyecto:
 
@@ -21,70 +46,122 @@ npx -y -p typescript tsc
 npx -y serve .
 ```
 
-Abre las URLs que muestra el servidor (normalmente `http://localhost:3000`):
+Abre la URL que muestre el servidor (normalmente `http://localhost:3000`):
 
 | Página | URL | Descripción |
 | --- | --- | --- |
-| Dashboard | `/` o `/index.html` | Ver personajes y grupos guardados |
+| Dashboard | `/` o `/index.html` | Tarjetas, categorías, búsqueda y *Sort command* |
 | Importar | `/import.html` | Pegar el resultado de `$mmiks` |
 
-> Es necesario usar un servidor local: la app usa módulos ES y `file://` no los carga correctamente.
+> [!IMPORTANT]
+> Hay que usar un servidor local: la app usa módulos ES y `file://` no los carga. Además, `dist/` es lo que ejecuta el navegador, así que compila antes de abrir la app.
 
-## Desarrollo
+## 📥 Importar tus personajes
 
-Para recompilar automáticamente al guardar cambios:
-
-```powershell
-npx -y -p typescript tsc --watch
-```
-
-En otra terminal, mantén el servidor levantado:
-
-```powershell
-npx -y serve .
-```
-
-Si tienes TypeScript instalado globalmente, puedes usar directamente `tsc` y `tsc --watch`.
-
-### Comprobar tipos sin generar archivos
-
-```powershell
-npx -y -p typescript tsc --noEmit
-```
-
-## Cómo importar personajes
+> [!TIP]
+> **Antes de copiar la lista**, desactiva en Discord **Ajustes › Apariencia › Mostrar inserciones y vistas previas de enlaces** (*Settings › Appearance › Show embeds and link previews*). Así los enlaces se quedan como texto plano y la lista de `$mmiks` es fácil de seleccionar y copiar. Vuelve a activarlo al terminar: en algunas versiones, con el ajuste apagado Discord también oculta los embeds que envían los bots.
+>
+> La opción cambia de sitio según la versión de Discord: búscala en *Apariencia*, *Chat* o *Text & Images*.
 
 1. En Discord, ejecuta `$mmiks` y copia el resultado.
 2. Entra en `/import.html`.
-3. Pega el texto en el área de texto y pulsa **Add characters**.
-4. Ve al dashboard (`/`) para ver los personajes importados.
+3. Pega el texto y pulsa **Add characters**.
+4. El botón muestra el progreso; al terminar verás un resumen (por ejemplo, *12 characters added · 3 already existed*) y la app te lleva al dashboard.
 
-El parser espera líneas con el formato:
+El parser espera líneas con este formato:
 
 ```text
 Nombre 103 ka - https://...
 ```
 
-Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
+- Reimportar es seguro: los personajes que ya tienes (también los que están dentro de una categoría) se omiten, no se duplican.
+- Si no se reconoce ningún personaje, o falla el guardado, el botón se sacude, avisa y **no** redirige ni guarda nada.
+- Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
 
-## Categorías (canales)
+## 🗂️ Categorías (canales)
 
-Las categorías funcionan como canales de Discord y aparecen en la barra lateral como `# nombre`.
+Las categorías aparecen en la barra lateral como `# nombre`, igual que los canales de Discord.
 
 - **Crear:** pulsa `+` junto a *Categories*, escribe el nombre y Enter.
 - **Meter un personaje:** arrástralo desde el dashboard sobre el canal de la barra lateral. Para sacarlo, arrástralo desde el canal sobre *Characters*.
-- **Abrir:** haz clic en el canal o en su tarjeta del dashboard. Dentro puedes ordenar los personajes con drag & drop.
-- **Tarjeta en el dashboard:** la portada es un mosaico con los primeros personajes de la categoría (1: completo · 2: lado a lado · 3: dos arriba y uno abajo a todo el ancho · 4 o más: 2×2).
-- **Sort command:** el botón de la cabecera genera los comandos `$sm` con todos los personajes, expandiendo cada categoría en su sitio y con el orden de la categoría.
-- **Borrar una categoría** borra también los personajes que contiene (pide confirmación).
+- **Abrir:** clic en el canal o en su tarjeta del dashboard. Dentro puedes ordenar los personajes con drag & drop.
+- **Portada en mosaico:** se forma con los primeros personajes de la categoría, en su orden.
 
-## Búsqueda
+| Personajes | Portada |
+| :---: | --- |
+| 1 | El personaje a tarjeta completa |
+| 2 | Dos mitades, lado a lado |
+| 3 | Dos arriba y el tercero debajo, a todo el ancho |
+| 4 o más | Cuadrícula 2×2 con los cuatro primeros |
 
-La barra de la cabecera del dashboard filtra en vivo las tarjetas por nombre (sin distinguir mayúsculas ni tildes; con varias palabras deben aparecer todas). Una categoría aparece también si coincide alguno de sus personajes. `Ctrl+K` (`⌘K` en Mac) la enfoca desde cualquier punto de la página; `Esc` borra la búsqueda y, con la barra vacía, sale del campo. Al cambiar entre el dashboard y un canal la búsqueda se vacía.
+> [!WARNING]
+> Borrar una categoría **borra también los personajes que contiene** (pide confirmación).
 
-## Tests
+## 🔎 Búsqueda
 
-Los tests viven en `tests/` con su propio `package.json` (solo dependencias de desarrollo; la app sigue sin dependencias). Usan el runner nativo de Node (`node --test`), jsdom y fake-indexeddb. Requieren Node 22 o superior.
+La barra de la cabecera filtra en vivo las tarjetas **por nombre**: lo que escribas debe estar contenido, con las letras seguidas, en el nombre del personaje (`em` encuentra *Rem* y *Emilia*; `rm` no encuentra *Rem*). No distingue mayúsculas ni tildes.
+
+- Una categoría aparece si su nombre, o el de alguno de sus personajes, contiene lo buscado.
+- Funciona igual dentro de un canal, y se vacía al cambiar entre el dashboard y un canal.
+- Puedes seguir arrastrando tarjetas con un filtro activo: el orden se guarda sobre la lista completa.
+
+## 🧮 Sort command (`$sm`)
+
+El botón **Sort command** de la cabecera genera los comandos para que Mudae ordene tu colección tal como la ves:
+
+```text
+$sm Nombre 1 $ Nombre 2 $ Nombre 3 ...
+```
+
+- Incluye todos los personajes en el orden del dashboard; cada categoría se expande en su sitio y respeta el orden de la categoría.
+- Cada comando tiene como máximo **2000 caracteres** (el límite de un mensaje de Discord) y un nombre nunca se parte entre dos comandos.
+- Cuando hace falta más de un comando, **envíalos en el orden en que aparecen**: cada `$sm` coloca sus personajes al principio de la colección, así que primero va el bloque de posiciones más altas y por último el que contiene al nº 1.
+
+```text
+$sm Personaje 6 $ Personaje 7 $ Personaje 8 $ Personaje 9 $ Personaje 10
+$sm Personaje 1 $ Personaje 2 $ Personaje 3 $ Personaje 4 $ Personaje 5
+```
+
+- Un nombre tan largo que no cabe ni solo en un comando se omite y el diálogo avisa.
+- El separador (`" $ "`) y el límite están en `utils/sortCommand.ts`.
+
+## ⌨️ Atajos
+
+| Atajo | Dónde | Acción |
+| --- | --- | --- |
+| `Ctrl` + `K` (`⌘` + `K` en Mac) | Dashboard y canales | Enfocar la búsqueda |
+| `Esc` | En la búsqueda | Borrar el texto; con la barra vacía, salir del campo |
+| `Enter` / `Esc` | Al crear una categoría | Crear / cancelar |
+| `Enter` / `Espacio` | Sobre una tarjeta de categoría | Abrirla |
+| `Esc` | En el diálogo de *Sort command* | Cerrarlo |
+
+## 💡 Recomendaciones
+
+> [!WARNING]
+> **Usa siempre la misma URL.** IndexedDB guarda los datos por origen (dominio + puerto): si abres la app en otro puerto, por ejemplo porque `serve` usa otro cuando el 3000 está ocupado, verás la colección vacía. Borrar los datos del sitio en el navegador también la elimina, y de momento no hay exportación de copias de seguridad.
+
+> [!TIP]
+> En `env.ts`, `debug` está en `true` y llena la consola de logs al importar. Ponlo en `false` para una consola limpia.
+
+## 🛠️ Desarrollo
+
+Para recompilar automáticamente al guardar:
+
+```powershell
+npx -y -p typescript tsc --watch
+```
+
+En otra terminal, mantén el servidor levantado con `npx -y serve .`. Si tienes TypeScript instalado globalmente, puedes usar `tsc` y `tsc --watch` directamente.
+
+Comprobar tipos sin generar archivos (añade `--noUnusedLocals` para detectar variables sin uso):
+
+```powershell
+npx -y -p typescript tsc --noEmit
+```
+
+### 🧪 Tests
+
+Viven en `tests/` con su propio `package.json` (solo dependencias de desarrollo; la app sigue sin dependencias). Usan el runner nativo de Node (`node --test`), jsdom y fake-indexeddb, y requieren **Node 22 o superior**.
 
 ```powershell
 cd tests
@@ -92,30 +169,36 @@ npm install   # solo la primera vez
 npm test      # compila con tsc y ejecuta los tests
 ```
 
-Cubren la lógica de reordenado, los eventos de drag & drop sobre el DOM y la persistencia del orden en IndexedDB.
+Cubren el parser del comando `$sm`, el drag & drop y el reordenado, las categorías, la búsqueda, la importación (estados y redirección) y la persistencia en IndexedDB.
 
-## Estructura del proyecto
+## 🧱 Estructura del proyecto
 
 ```text
 .
-├── components/          # Tarjetas de personaje y grupo
-├── database/            # Conexión, esquema y DAO de IndexedDB
-├── models/              # Tipos e interfaces (Character, Group, DashboardItem)
-├── scripts/             # Puntos de entrada: script.ts e import.ts
-├── styles/              # Estilos globales
-├── utils/               # Parser, renderizado e importación de estilos
-├── assets/              # Imágenes estáticas
-├── env.ts               # Configuración de la base de datos y modo debug
-├── index.html           # Dashboard
-├── import.html          # Página de importación
-├── example.json         # Ejemplo de la estructura de datos
-├── tsconfig.json        # Configuración de TypeScript
-└── dist/                # Salida compilada (ignorada por git)
+├── components/
+│   ├── characterCard/       # Tarjeta de personaje
+│   ├── groupCard/           # Tarjeta de categoría (portada en mosaico)
+│   ├── sidebarChannels/     # Categorías como canales en la barra lateral
+│   ├── searchBar/           # Barra de búsqueda (Ctrl+K)
+│   └── sortCommandDialog/   # Botón y diálogo de Sort command
+├── database/                # Conexión, esquema y DAO de IndexedDB
+├── models/                  # Tipos e interfaces (Character, Group, DashboardItem)
+├── scripts/                 # Puntos de entrada: script.ts (dashboard) e import.ts
+├── styles/                  # base.css, index.css e import.css (esta última incluye el layout común)
+├── utils/                   # parsers, renderer, dragSort, sortCommand, search, channels, styleImport
+├── tests/                   # Tests (node --test + jsdom + fake-indexeddb)
+├── assets/                  # Imágenes estáticas
+├── env.ts                   # Configuración de la base de datos y modo debug
+├── index.html               # Dashboard
+├── import.html              # Página de importación
+├── example.json             # Ejemplo de la estructura de datos
+├── tsconfig.json            # Configuración de TypeScript
+└── dist/                    # Salida compilada de tsc: lo que ejecuta el navegador
 ```
 
-## Modelo de datos
+## 🧬 Modelo de datos
 
-La app guarda `DashboardItem`, que puede ser un personaje o un grupo:
+La app guarda `DashboardItem`, que puede ser un personaje o un grupo (categoría):
 
 ```ts
 type DashboardItem = (Character & { type: "character" }) | Group;
@@ -124,23 +207,42 @@ type DashboardItem = (Character & { type: "character" }) | Group;
 - `Character`: `id?`, `name`, `kakera`, `imgUrl`, `position?`
 - `Group`: `id?`, `name`, `position?`, `type: "group"`, `characters`
 
-Los `id` y `position` se generan automáticamente al guardar. Puedes ver un ejemplo completo en `example.json`.
+Los `id` y `position` se generan automáticamente al guardar. Los personajes de una categoría viven dentro del grupo (no como elementos sueltos) y su orden es el de la lista `characters`. Hay un ejemplo completo en `example.json`.
 
-## Configuración
+## ⚙️ Configuración
 
 En `env.ts`:
 
 - `database.name`: nombre de la base de datos en IndexedDB (`MudaeManager`).
 - `database.tables`: tablas e índices creados automáticamente.
-- `debug`: activa/desactiva los logs de consola.
+- `debug`: activa o desactiva los logs de consola (por defecto `true`).
 
-## Problemas comunes
+## 🩹 Problemas comunes
 
-**No se ven los personajes o la consola da errores de módulos.**
+<details>
+<summary><b>No se ven los personajes o la consola da errores de módulos</b></summary>
+
 Compila con `npx -y -p typescript tsc` y sirve el proyecto con `npx -y serve .` (no abras `index.html` directamente).
 
-**Cambié el código y no se refleja.**
+</details>
+
+<details>
+<summary><b>Cambié el código y no se refleja</b></summary>
+
 Vuelve a compilar. Con `tsc --watch` se recompila solo, pero el navegador puede necesitar recargar.
 
-**Quiero empezar de cero.**
+</details>
+
+<details>
+<summary><b>Mi colección aparece vacía</b></summary>
+
+Comprueba que abres la misma URL y puerto de siempre (los datos se guardan por origen) y que no se han borrado los datos del sitio. Mira también las DevTools: *Application → IndexedDB → MudaeManager*.
+
+</details>
+
+<details>
+<summary><b>Quiero empezar de cero</b></summary>
+
 Borra la base de datos `MudaeManager` desde las DevTools del navegador: *Application → IndexedDB → MudaeManager*.
+
+</details>

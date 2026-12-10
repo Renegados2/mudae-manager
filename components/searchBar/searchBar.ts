@@ -6,8 +6,8 @@ const linkId = "searchBar";
 const HIDDEN_CLASS = "is-search-hidden";
 
 /**
- * Barra de búsqueda del dashboard. Filtra en vivo las cards del contenedor (sin repintar) comparando con su
- * `data-search`. `Ctrl+K` / `⌘K` la enfoca desde cualquier punto de la página.
+ * Barra de búsqueda del dashboard. Filtra en vivo las cards del contenedor (sin repintar): se queda con las que
+ * contienen lo escrito (letras seguidas) en su `data-search`. `Ctrl+K` / `⌘K` la enfoca desde cualquier punto de la página.
  * - Vale tanto para el dashboard global como para un canal; al cambiar de vista (hashchange) se vacía.
  * - Se vuelve a aplicar sola cuando el contenedor se repinta o se reordena.
  */

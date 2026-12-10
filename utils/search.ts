@@ -8,10 +8,13 @@ export function normalizeText(text: string): string {
         .trim();
 }
 
-/** true si TODAS las palabras de la búsqueda aparecen (en cualquier orden) dentro del texto. Búsqueda vacía = todo coincide. */
+/**
+ * true si lo buscado está contenido, con las letras seguidas, en alguno de los nombres de `text`
+ * (sin distinguir mayúsculas ni tildes). `text` puede traer varios nombres separados por salto de línea
+ * (una categoría y sus personajes): se comparan uno a uno, nunca a caballo entre dos. Búsqueda vacía = todo coincide.
+ */
 export function matchesQuery(query: string, text: string): boolean {
-    const words = normalizeText(query).split(" ").filter(Boolean);
-    if (words.length === 0) return true;
-    const haystack = normalizeText(text);
-    return words.every(word => haystack.includes(word));
+    const needle = normalizeText(query);
+    if (needle === "") return true;
+    return text.split("\n").some(name => normalizeText(name).includes(needle));
 }

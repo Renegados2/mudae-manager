@@ -1,4 +1,3 @@
-import { getDatabase } from "../database/connection.js";
 import { DashboardIDB } from "../database/DAO/indexedDB/DashboardIDB.js";
 import { debug } from "../env.js";
 import Character from "../models/character.js";
@@ -14,9 +13,6 @@ const MIN_LOADING_MS = 700      // para que la animación se vea aunque la impor
 const SUCCESS_HOLD_MS = 1100    // tiempo con el check visible antes de redirigir
 const LEAVE_MS = 250            // fundido de salida del panel
 const ERROR_SHAKE_MS = 450
-
-var loading = true
-var db: IDBDatabase
 
 const importButton = document.getElementById(BUTTON_ID) as HTMLButtonElement;
 const importData = document.getElementById(TEXTAREA_ID) as HTMLTextAreaElement;
@@ -132,15 +128,8 @@ async function importButtonClick() {
     }
 }
 
-async function loadDatabase() {
-    db = await getDatabase()
-    if (db) loading = false
-}
-
 importButton.addEventListener('click', importButtonClick)
 // Editar el texto después de un error limpia el aviso.
 importData.addEventListener('input', () => { if (state === 'idle' || state === 'error') setState('idle') })
 
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
-
-loadDatabase()
