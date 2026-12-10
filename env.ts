@@ -25,5 +25,5 @@ export const database: DatabaseConfig = {
     ]
 };
 
-export const debug = true
+export const debug = false
 
