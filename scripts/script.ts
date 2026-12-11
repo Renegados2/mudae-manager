@@ -3,7 +3,7 @@ import { debug } from "../env.js";
 import Group from "../models/group.js";
 import DashboardItem from "../models/dashboardItem.js";
 import { renderCharacters, renderEmptyState, renderGroupCharacters, renderSkeletons } from "../utils/renderer.js";
-import { enableDragSort } from "../utils/dragSort.js";
+import { DRAG_DROP_EVENT, DropDetail, enableDragSort, ReorderHandler } from "../utils/dragSort.js";
 import { announce } from "../utils/announce.js";
 import { captureGridFocus, enableGridKeyboard } from "../utils/gridKeyboard.js";
 import { moveCharacter } from "../utils/moveCharacter.js";
@@ -16,6 +16,7 @@ import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { showQueuedToast } from "../components/toast/toast.js";
+import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
 
 const cardContainerID = 'character-card-container'
 /** Los esqueletos solo aparecen si la lectura tarda más que esto (evita el parpadeo cuando es instantánea). */
@@ -62,11 +63,32 @@ async function moveToCategory(card: HTMLElement, fromGroupId: number | null) {
 
     const choice = await openCategoryPicker(`Move ${name} to…`, options)
     if (!choice) return
+    await moveAndAnnounce(id, fromGroupId, choice.id, name, choice.id === null ? 'the dashboard' : choice.label)
+}
+
+/** Mueve un personaje entre dashboard y categorías, lo anuncia y repinta (tecla `M` y soltar en una categoría). */
+async function moveAndAnnounce(id: number, fromGroupId: number | null, toGroupId: number | null, name: string, targetLabel: string) {
     try {
-        await moveCharacter(dashboardDao, id, fromGroupId, choice.id)
-        announce(`Moved ${name} to ${choice.id === null ? 'the dashboard' : choice.label}.`)
+        await moveCharacter(dashboardDao, id, fromGroupId, toGroupId)
+        announce(`Moved ${name} to ${targetLabel}.`)
     } catch (err) {
         console.error("No se pudo mover el personaje:", err)
+        announce(`Could not move ${name}.`)
+    }
+    notifyDataChanged()
+}
+
+/**
+ * Acción del menú de la card (Move to top / position… / bottom): guarda, anuncia y repinta.
+ * La card ya tiene el foco (el menú se lo devuelve al cerrarse): el repintado la vuelve a enfocar en su sitio nuevo.
+ */
+async function moveFromMenu(card: HTMLElement, position: number, total: number, reorder: ReorderHandler) {
+    const name = card.dataset.itemName ?? 'item'
+    try {
+        await reorder(Number(card.dataset.itemId), position)
+        announce(`Moved ${name} to position ${position.toLocaleString()} of ${total.toLocaleString()}.`)
+    } catch (err) {
+        console.error("No se pudo mover la card:", err)
         announce(`Could not move ${name}.`)
     }
     notifyDataChanged()
@@ -143,14 +165,16 @@ async function render() {
             await dashboardDao.delete(characterId)
             notifyDataChanged()
         })
-        const disposeDrag = enableDragSort(characterCardContainer, (id, newPosition) =>
-            dashboardDao.changePositionInGroup(group.id!, id, newPosition))
+        const reorder: ReorderHandler = (id, newPosition) => dashboardDao.changePositionInGroup(group.id!, id, newPosition)
+        const disposeDrag = enableDragSort(characterCardContainer, reorder)
         const disposeKeys = enableGridKeyboard(characterCardContainer, {
             label: `Characters in ${group.name}`,
             onMoveToCategory: (card) => { void moveToCategory(card, group.id!) },
             onBack: () => { location.hash = '' },
         })
-        disposeView = () => { disposeDrag(); disposeKeys() }
+        const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
+            moveFromMenu(card, position, total, reorder))
+        disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu() }
         updateSubtitle()
         restoreFocus(previousView === group.id ? 'same' : 'first')
     } else {
@@ -170,13 +194,15 @@ async function render() {
         }
 
         renderCharacters(items, characterCardContainer)
-        const disposeDrag = enableDragSort(characterCardContainer, (id, newPosition) =>
-            dashboardDao.changePosition(id, newPosition))
+        const reorder: ReorderHandler = (id, newPosition) => dashboardDao.changePosition(id, newPosition)
+        const disposeDrag = enableDragSort(characterCardContainer, reorder)
         const disposeKeys = enableGridKeyboard(characterCardContainer, {
             label: 'Characters and categories',
             onMoveToCategory: (card) => { void moveToCategory(card, null) },
         })
-        disposeView = () => { disposeDrag(); disposeKeys() }
+        const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
+            moveFromMenu(card, position, total, reorder))
+        disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu() }
         updateSubtitle()
         // Al volver de un canal, el foco vuelve a su card de categoría.
         restoreFocus(typeof previousView === 'number' ? previousView : 'same')
@@ -185,6 +211,16 @@ async function render() {
 
 window.addEventListener('hashchange', render)
 onDataChanged(render)
+// Soltar un personaje en el centro de una card de categoría lo mete dentro (la cuadrícula no reordena).
+characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
+    const drop = (e as CustomEvent<DropDetail>).detail
+    const into = drop.intoGroupId
+    if (into === null || drop.itemType !== 'character') return
+    e.preventDefault()
+    const nameOfItem = (id: number, fallback: string) =>
+        characterCardContainer.querySelector<HTMLElement>(`[data-item-id="${id}"]`)?.dataset.itemName ?? fallback
+    void moveAndAnnounce(drop.id, drop.groupId, into, nameOfItem(drop.id, 'character'), nameOfItem(into, 'the category'))
+})
 // La búsqueda filtra sin repintar: el subtítulo pasa a "X of Y" (y vuelve a los totales al vaciarla).
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 

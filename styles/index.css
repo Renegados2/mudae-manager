@@ -238,34 +238,5 @@
   }
 }
 
-/* Drag & drop de cards (primer nivel) */
-.card-grid > [data-item-id] {
-  position: relative;
-  cursor: grab;
-}
+/* El arrastre de cards (cursor, hueco, fantasma) está en drag.css */
 
-.card-grid > [data-item-id] img {
-  -webkit-user-drag: none;
-  user-select: none;
-}
-
-.card-grid > .is-dragging {
-  opacity: 0.4;
-  cursor: grabbing;
-}
-
-.card-grid > .drop-before::before,
-.card-grid > .drop-after::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--accent);
-  z-index: 3;
-  pointer-events: none;
-}
-
-.card-grid > .drop-before::before { left: -10px; }
-.card-grid > .drop-after::after { right: -10px; }

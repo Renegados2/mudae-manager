@@ -31,6 +31,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
             ['Home  End', 'First / last card'],
             ['Enter', 'Open a category'],
             ['M', 'Move a character to a category'],
+            ['.  or  Menu key', 'Move menu: to top, to a position, to bottom'],
             ['Delete', 'Delete the card (asks first)'],
             ['Esc', 'Back to the dashboard (inside a category)'],
         ],

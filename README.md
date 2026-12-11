@@ -20,7 +20,7 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 
 - 📥 **Importar** la lista de `$mmiks` con una animación de progreso y redirección automática al dashboard.
 - 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
-- ↕️ **Ordenar** arrastrando las tarjetas (drag & drop), en el dashboard y dentro de cada categoría.
+- ↕️ **Ordenar** arrastrando las tarjetas con el ratón o con el dedo (las demás se apartan en vivo para enseñarte dónde caerá), o con el menú `⋯` de cada tarjeta (arriba, a una posición, abajo).
 - 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
 - 🔎 **Buscar** en vivo con `Ctrl+K` o `/`.
 - ⌨️ **Usarlo todo con el teclado**: moverte entre tarjetas, reordenar, mover personajes a una categoría y borrar (pulsa `?` para ver la chuleta).
@@ -67,7 +67,7 @@ Abre la URL que muestre el servidor (normalmente `http://localhost:3000`):
 1. En Discord, ejecuta `$mmiks` y copia el resultado.
 2. Entra en `/import.html`.
 3. Pega el texto y pulsa **Add characters**.
-4. El botón muestra el progreso; al terminar verás un resumen (por ejemplo, *12 characters added · 3 already existed*) y la app te lleva al dashboard.
+4. El botón muestra el progreso; al terminar verás un resumen (por ejemplo, *12 new, 3 already in your collection*) y la app te lleva al dashboard, donde el mismo resumen aparece unos segundos en un aviso.
 
 El parser espera líneas con este formato:
 
@@ -84,8 +84,8 @@ Nombre 103 ka - https://...
 Las categorías aparecen en la barra lateral como `# nombre`, igual que los canales de Discord.
 
 - **Crear:** pulsa `+` junto a *Categories*, escribe el nombre y Enter.
-- **Meter un personaje:** arrástralo desde el dashboard sobre el canal de la barra lateral. Para sacarlo, arrástralo desde el canal sobre *Characters*.
-- **Abrir:** clic en el canal o en su tarjeta del dashboard. Dentro puedes ordenar los personajes con drag & drop.
+- **Meter un personaje:** arrástralo sobre el canal de la barra lateral (su contador sube +1 mientras estás encima) o suéltalo en el centro de la tarjeta de la categoría (se resalta con *Add to #nombre*). Para sacarlo, arrástralo desde el canal sobre *Characters*. También con la tecla `M`.
+- **Abrir:** clic en el canal o en su tarjeta del dashboard. Dentro puedes ordenar los personajes igual que en el dashboard.
 - **Portada en mosaico:** se forma con los primeros personajes de la categoría, en su orden.
 
 | Personajes | Portada |
@@ -97,6 +97,15 @@ Las categorías aparecen en la barra lateral como `# nombre`, igual que los cana
 
 > [!WARNING]
 > Borrar una categoría **borra también los personajes que contiene** (pide confirmación).
+
+## ↕️ Ordenar
+
+- **Ratón:** pulsa sobre una tarjeta y muévela (el arrastre empieza a los ~6 px; un clic sin mover sigue abriendo la categoría o pulsando el botón). **Táctil:** mantén pulsada la tarjeta ~350 ms (vibra si el móvil puede) y arrástrala; antes de eso el dedo hace scroll normal.
+- Mientras arrastras, la tarjeta deja un **hueco** con borde discontinuo y las demás se apartan con una animación suave: lo que ves es el orden final. Suelta para guardarlo; `Esc` o soltar fuera de la cuadrícula la devuelve a su sitio sin guardar nada.
+- Cerca del borde superior o inferior de la ventana la página hace **scroll sola**, más rápido cuanto más cerca.
+- Sobre una **categoría**: el 40 % central de su tarjeta mete el personaje dentro (tras un instante, para que pasar por encima no lo active); los bordes reordenan. Una categoría no entra en otra.
+- **Sin arrastrar:** el botón `⋯` de la tarjeta (o la tecla `.`) abre *Move to top*, *Move to position…* y *Move to bottom*. La posición es la de la colección completa aunque la búsqueda esté filtrando.
+- Con `prefers-reduced-motion` no hay animaciones: solo el cambio de orden.
 
 ## 🔎 Búsqueda
 
@@ -149,6 +158,7 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 | `Inicio` / `Fin` | Primera / última tarjeta |
 | `Enter` | Abrir una categoría |
 | `M` | Mover un personaje a una categoría (selector filtrable; dentro de un canal también ofrece volver al dashboard) |
+| `.` o la tecla de menú | Menú de mover: arriba, a una posición (número de 1 a N, `Enter` para confirmar) o abajo |
 | `Supr` / `Retroceso` | Borrar la tarjeta, con confirmación |
 | `Esc` | Dentro de un canal, volver al dashboard |
 
@@ -169,7 +179,7 @@ Los cambios (agarrada, posición, resultados de la búsqueda, movimientos) se an
 > **Usa siempre la misma URL.** IndexedDB guarda los datos por origen (dominio + puerto): si abres la app en otro puerto, por ejemplo porque `serve` usa otro cuando el 3000 está ocupado, verás la colección vacía. Borrar los datos del sitio en el navegador también la elimina, y de momento no hay exportación de copias de seguridad.
 
 > [!TIP]
-> En `env.ts`, `debug` está en `true` y llena la consola de logs al importar. Ponlo en `false` para una consola limpia.
+> En `env.ts`, `debug` está en `false`. Ponlo en `true` si quieres ver en la consola los logs de la importación y de la base de datos.
 
 ## 🛠️ Desarrollo
 
@@ -187,6 +197,18 @@ Comprobar tipos sin generar archivos (añade `--noUnusedLocals` para detectar va
 npx -y -p typescript tsc --noEmit
 ```
 
+### Tests (temporales)
+
+Hay unos pocos tests, solo para la lógica que falla en silencio o corrompe datos (orden y posiciones, mover entre categorías, decisiones de destino del arrastre, auto-scroll). Usan jsdom y fake-indexeddb, importan desde `dist/` (compila antes) y viven aparte en `tests/`: la app no depende de ellos.
+
+```powershell
+npx tsc
+cd tests
+npm install          # la primera vez
+npm test             # todos
+npm run test:move-position   # o una carpeta: drag-engine, live-reorder, drop-targets, auto-scroll, move-position
+```
+
 ## 🧱 Estructura del proyecto
 
 ```text
@@ -194,6 +216,8 @@ npx -y -p typescript tsc --noEmit
 ├── components/
 │   ├── characterCard/       # Tarjeta de personaje
 │   ├── groupCard/           # Tarjeta de categoría (portada en mosaico)
+│   ├── cardMenu/            # Menú ⋯ de la tarjeta: mover arriba, a una posición, abajo (tecla .)
+│   ├── toast/               # Aviso breve (resumen de la importación)
 │   ├── sidebarChannels/     # Categorías como canales en la barra lateral
 │   ├── searchBar/           # Barra de búsqueda (Ctrl+K o /)
 │   ├── categoryPicker/      # Selector filtrable de categoría (tecla M)
@@ -202,8 +226,10 @@ npx -y -p typescript tsc --noEmit
 ├── database/                # Conexión, esquema y DAO de IndexedDB
 ├── models/                  # Tipos e interfaces (Character, Group, DashboardItem)
 ├── scripts/                 # Puntos de entrada: script.ts (dashboard) e import.ts
-├── styles/                  # base.css, index.css, import.css (esta última incluye el layout común) y keyboard.css (foco y modo agarrar)
-├── utils/                   # parsers, renderer, dragSort, gridKeyboard, gridCards, announce, moveCharacter, sortCommand, search, channels, styleImport
+├── styles/                  # base.css, index.css, import.css (incluye el layout común), keyboard.css (foco y modo agarrar), drag.css (arrastre) y gridStates.css (esqueletos y colección vacía)
+├── utils/                   # dragSort (arrastre), dropZone (decisión de destino), flip (animación), autoScroll, gridKeyboard, gridCards,
+│                            # renderer, parsers, stats, announce, moveCharacter, sortCommand, search, channels, styleImport
+├── tests/                   # Tests temporales (jsdom + fake-indexeddb), con su propio package.json
 ├── assets/                  # Imágenes estáticas
 ├── env.ts                   # Configuración de la base de datos y modo debug
 ├── index.html               # Dashboard
@@ -232,7 +258,7 @@ En `env.ts`:
 
 - `database.name`: nombre de la base de datos en IndexedDB (`MudaeManager`).
 - `database.tables`: tablas e índices creados automáticamente.
-- `debug`: activa o desactiva los logs de consola (por defecto `true`).
+- `debug`: activa o desactiva los logs de consola (por defecto `false`).
 
 ## 🩹 Problemas comunes
 

@@ -1,7 +1,8 @@
 import { DashboardIDB } from "../../database/DAO/indexedDB/DashboardIDB.js";
 import Group from "../../models/group";
 import { channelHash, currentChannelId, notifyDataChanged, onDataChanged } from "../../utils/channels.js";
-import { CHARACTER_MIME, DragPayload } from "../../utils/dragSort.js";
+import { DRAG_DROP_EVENT, DRAG_END_EVENT, DRAG_MOVE_EVENT, DragDetail, DropDetail } from "../../utils/dragSort.js";
+import { containsPoint } from "../../utils/dropZone.js";
 import { moveCharacter } from "../../utils/moveCharacter.js";
 import { plural } from "../../utils/stats.js";
 import { addStyle } from "../../utils/styleImport.js";
@@ -14,6 +15,8 @@ const linkId = "sidebarChannels";
  * - "+" crea una categoría.
  * - Soltar un personaje sobre un canal lo mueve a esa categoría.
  * - Soltar un personaje de una categoría sobre "Characters" lo devuelve al dashboard global.
+ *   El arrastre es de la cuadrícula (utils/dragSort.ts): aquí solo se escuchan sus eventos y se mira qué enlace
+ *   queda bajo el puntero por su rectángulo (si la barra está oculta, ninguno: el arrastre sigue en la cuadrícula).
  */
 export function mountChannelList(nav: HTMLElement | null): void {
     if (!nav) return;
@@ -42,44 +45,67 @@ export function mountChannelList(nav: HTMLElement | null): void {
     section.append(head, list);
     nav.appendChild(section);
 
-    // ---- soltar personajes
-    const acceptsCharacter = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes(CHARACTER_MIME);
+    // ---- soltar personajes (eventos del arrastre de la cuadrícula)
+    /** Id de categoría de un enlace; null = "Characters" (dashboard global). */
+    const targetOf = (link: HTMLAnchorElement): number | null => link === home ? null : Number(link.dataset.channelId);
 
-    function makeDropTarget(el: HTMLElement, onDrop: (payload: DragPayload) => Promise<void>) {
-        el.addEventListener('dragover', (e) => {
-            if (!acceptsCharacter(e)) return;
-            e.preventDefault();
-            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-            el.classList.add('is-drop-target');
+    /** Enlace (canal o "Characters") donde soltar el personaje, o null si no hay ninguno válido bajo el puntero. */
+    function dropLinkAt(d: DragDetail): HTMLAnchorElement | null {
+        if (d.itemType !== 'character') return null; // una categoría no se suelta sobre un canal
+        if (!containsPoint(nav!.getBoundingClientRect(), d.x, d.y)) return null; // casi siempre: el puntero está en la cuadrícula
+        const links = [...list.querySelectorAll<HTMLAnchorElement>('.channel-item'), ...(home ? [home] : [])];
+        const link = links.find((l) => {
+            const r = l.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && containsPoint(r, d.x, d.y);
         });
-        el.addEventListener('dragleave', (e) => {
-            const to = e.relatedTarget;
-            if (!(to instanceof Node) || !el.contains(to)) el.classList.remove('is-drop-target');
-        });
-        el.addEventListener('drop', async (e) => {
-            el.classList.remove('is-drop-target');
-            if (!acceptsCharacter(e)) return;
-            e.preventDefault();
-            try {
-                const payload = JSON.parse(e.dataTransfer!.getData(CHARACTER_MIME)) as DragPayload;
-                await onDrop(payload);
-            } catch (err) {
-                console.error("sidebarChannels: no se pudo mover el personaje:", err);
-            }
-            notifyDataChanged();
-        });
+        // Mismo origen y destino: nada que hacer.
+        return link && targetOf(link) !== d.groupId ? link : null;
     }
 
-    if (home) {
-        makeDropTarget(home, async (p) => {
-            await moveCharacter(dao, p.id, p.groupId, null);
-        });
-        if (onIndex) {
-            home.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (location.hash) location.hash = '';
-            });
+    let hovered: HTMLAnchorElement | null = null;
+    function setHovered(link: HTMLAnchorElement | null) {
+        if (link === hovered) return;
+        if (hovered) {
+            hovered.classList.remove('is-drop-target');
+            const count = hovered.querySelector<HTMLElement>('.channel-count');
+            if (count?.dataset.count) count.textContent = Number(count.dataset.count).toLocaleString();
         }
+        hovered = link;
+        if (link) {
+            link.classList.add('is-drop-target');
+            // El contador sube +1 mientras el personaje está encima (vista previa de cómo quedará).
+            const count = link.querySelector<HTMLElement>('.channel-count');
+            if (count?.dataset.count) count.textContent = (Number(count.dataset.count) + 1).toLocaleString();
+        }
+    }
+
+    document.addEventListener(DRAG_MOVE_EVENT, (e) => {
+        const d = (e as CustomEvent<DragDetail>).detail;
+        section.classList.toggle('is-drag-active', d.itemType === 'character');
+        setHovered(dropLinkAt(d));
+    });
+    document.addEventListener(DRAG_END_EVENT, () => {
+        section.classList.remove('is-drag-active');
+        setHovered(null);
+    });
+    document.addEventListener(DRAG_DROP_EVENT, async (e) => {
+        const d = (e as CustomEvent<DropDetail>).detail;
+        const link = dropLinkAt(d);
+        if (!link) return;
+        e.preventDefault(); // atendido: la cuadrícula no reordena
+        try {
+            await moveCharacter(dao, d.id, d.groupId, targetOf(link));
+        } catch (err) {
+            console.error("sidebarChannels: no se pudo mover el personaje:", err);
+        }
+        notifyDataChanged();
+    });
+
+    if (home && onIndex) {
+        home.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (location.hash) location.hash = '';
+        });
     }
 
     // ---- lista de canales
@@ -101,13 +127,10 @@ export function mountChannelList(nav: HTMLElement | null): void {
         const counter = document.createElement('span');
         counter.className = 'channel-count';
         counter.textContent = characters.toLocaleString();
+        counter.dataset.count = String(characters);
         counter.setAttribute('aria-hidden', 'true');
         link.setAttribute('aria-label', `${group.name}, ${plural(characters, 'character')}`);
         link.append(hash, name, counter);
-
-        makeDropTarget(link, async (p) => {
-            await moveCharacter(dao, p.id, p.groupId, group.id!);
-        });
         return link;
     }
 

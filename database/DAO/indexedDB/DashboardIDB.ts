@@ -149,11 +149,21 @@ export class DashboardIDB implements DashboardDAO {
             const transaction = db.transaction(["DashboardItems"], "readwrite");
             const store = transaction.objectStore("DashboardItems");
 
-
-
-            if (debug) console.log("DashboardDAO: Before delete");
-            store.delete(id);
-            if (debug) console.log("DashboardDAO: Deleted");
+            // Los que van detrás suben un puesto, en la misma transacción: las posiciones siguen siendo 1..N sin huecos.
+            const request = store.get(id);
+            request.onsuccess = () => {
+                const position = (request.result as DashboardItem | undefined)?.position;
+                store.delete(id);
+                if (debug) console.log("DashboardDAO: Deleted");
+                if (position === undefined) return;
+                const later = store.index("by_position").getAll(IDBKeyRange.lowerBound(position, true));
+                later.onsuccess = () => {
+                    for (const other of later.result as DashboardItem[]) {
+                        other.position = other.position! - 1;
+                        store.put(other);
+                    }
+                };
+            };
 
             return new Promise((resolve, reject) => {
                 transaction.oncomplete = () => resolve();
@@ -185,49 +195,88 @@ export class DashboardIDB implements DashboardDAO {
         }
     }
 
+    /**
+     * Mueve un item de primer nivel a `newPos` (1..N; fuera de rango se ajusta a los límites).
+     * Una sola transacción readwrite: lee el item, el total y la última posición, y luego SOLO los items del rango
+     * entre la posición antigua y la nueva (por el índice by_position), que se desplazan una posición.
+     * Si las posiciones no son consecutivas desde 1 (datos guardados antes de que `delete` las mantuviera), las renumera todas una vez.
+     */
     public async changePosition(id: number, newPos: number): Promise<void> {
+        if (!Number.isFinite(newPos)) throw new Error(`Posición no válida: ${newPos}`);
         try {
-            const items = await this.getAll();
-            const itemIndex = items.findIndex(item => item.id === id);
-            if (itemIndex === -1) {
-                console.warn(`DashboardDAO: No se encontró ningún elemento con id ${id}`);
-                return;
-            }
-
-            const [movedItem] = items.splice(itemIndex, 1);
-            items.splice(newPos - 1, 0, movedItem);
-
             const db = await getDatabase();
             const transaction = db.transaction(["DashboardItems"], "readwrite");
             const store = transaction.objectStore("DashboardItems");
+            const index = store.index("by_position");
+            const done = this.transactionDone(transaction, "changePosition");
 
-            for (let i = 0; i < items.length; i++) {
-                items[i].position = i + 1;
-                store.put(items[i]);
-            }
+            // Las peticiones de una transacción terminan en orden: al llegar la última, las otras ya están.
+            const itemRequest = store.get(id);
+            const countRequest = store.count();
+            const lastRequest = index.openCursor(null, "prev");
+            lastRequest.onsuccess = () => {
+                const item = itemRequest.result as DashboardItem | undefined;
+                if (!item) {
+                    console.warn(`DashboardDAO: No se encontró ningún elemento con id ${id}`);
+                    return;
+                }
+                const count = countRequest.result;
+                const lastPosition = (lastRequest.result?.value as DashboardItem | undefined)?.position ?? 0;
+                const target = Math.min(Math.max(Math.round(newPos), 1), count);
+                const from = item.position;
 
-            return new Promise((resolve, reject) => {
-                transaction.oncomplete = () => {
-                    if (debug) console.log("DashboardDAO: Posiciones actualizadas con éxito en DB.");
-                    resolve();
+                if (from === undefined || lastPosition !== count || from < 1 || from > count) {
+                    this.renumberAll(index, store, item, target);
+                    return;
+                }
+                if (target === from) return; // misma posición: no se escribe nada
+
+                const up = target < from;
+                const range = up ? IDBKeyRange.bound(target, from - 1) : IDBKeyRange.bound(from + 1, target);
+                const rangeRequest = index.getAll(range);
+                rangeRequest.onsuccess = () => {
+                    for (const other of rangeRequest.result as DashboardItem[]) {
+                        if (other.id === id) continue;
+                        other.position = other.position! + (up ? 1 : -1);
+                        store.put(other);
+                    }
+                    item.position = target;
+                    store.put(item);
                 };
-                transaction.onerror = () => {
-                    console.error("DashboardDAO: Error al guardar las nuevas posiciones:", transaction.error);
-                    reject(transaction.error);
-                };
-            });
+            };
 
+            return done;
         } catch (error) {
             console.error("DashboardDAO: Error crítico en changePosition:", error);
             throw error;
         }
     }
 
+    /** Camino lento (posiciones con huecos o duplicadas): deja 1..N consecutivas con `item` en `target`. Solo escribe los que cambian. */
+    private renumberAll(index: IDBIndex, store: IDBObjectStore, item: DashboardItem, target: number): void {
+        const request = index.getAll();
+        request.onsuccess = () => {
+            const items = (request.result as DashboardItem[]).filter(i => i.id !== item.id);
+            items.splice(target - 1, 0, item);
+            items.forEach((current, i) => {
+                if (current.position === i + 1 && current !== item) return;
+                current.position = i + 1;
+                store.put(current);
+            });
+        };
+    }
+
+    /**
+     * Mueve un personaje dentro de su categoría a `newPos` (1..N; fuera de rango se ajusta a los límites).
+     * Los personajes viven en `group.characters[]`: se lee y se reescribe el grupo en una sola transacción y una sola escritura.
+     */
     public async changePositionInGroup(groupId: number, characterId: number, newPos: number): Promise<void> {
+        if (!Number.isFinite(newPos)) throw new Error(`Posición no válida: ${newPos}`);
         try {
             const db = await getDatabase();
             const transaction = db.transaction(["DashboardItems"], "readwrite");
             const store = transaction.objectStore("DashboardItems");
+            const done = this.transactionDone(transaction, "changePositionInGroup");
 
             // Lectura y escritura en la misma transacción: nada puede colarse entre medias.
             const request = store.get(groupId);
@@ -244,27 +293,35 @@ export class DashboardIDB implements DashboardDAO {
                     return;
                 }
 
+                const target = Math.min(Math.max(Math.round(newPos), 1), group.characters.length);
+                const consecutive = group.characters.every((c, i) => c.position === i + 1);
+                if (target === from + 1 && consecutive) return; // misma posición: no se escribe nada
+
                 const [moved] = group.characters.splice(from, 1);
-                group.characters.splice(newPos - 1, 0, moved);
+                group.characters.splice(target - 1, 0, moved);
                 group.characters.forEach((c, i) => { c.position = i + 1; });
                 store.put(group);
             };
 
-            return new Promise((resolve, reject) => {
-                transaction.oncomplete = () => {
-                    if (debug) console.log(`DashboardDAO: Orden del grupo ${groupId} actualizado.`);
-                    resolve();
-                };
-                transaction.onerror = () => {
-                    console.error("DashboardDAO: Error al guardar el orden del grupo:", transaction.error);
-                    reject(transaction.error);
-                };
-            });
-
+            return done;
         } catch (error) {
             console.error("DashboardDAO: Error crítico en changePositionInGroup:", error);
             throw error;
         }
+    }
+
+    private transactionDone(transaction: IDBTransaction, what: string): Promise<void> {
+        return new Promise((resolve, reject) => {
+            transaction.oncomplete = () => {
+                if (debug) console.log(`DashboardDAO: ${what} completado.`);
+                resolve();
+            };
+            transaction.onerror = () => {
+                console.error(`DashboardDAO: Error en ${what}:`, transaction.error);
+                reject(transaction.error);
+            };
+            transaction.onabort = () => reject(transaction.error ?? new Error(`${what}: transacción abortada`));
+        });
     }
 
     public async addCharacterToGroup(characterId: number, groupId: number): Promise<void> {

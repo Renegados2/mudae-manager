@@ -19,3 +19,4 @@ dist/utils/dragSort.js
 dist/utils/parsers.js
 dist/utils/renderer.js
 dist/utils/styleImport.js
+tests/

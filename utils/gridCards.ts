@@ -4,6 +4,16 @@ export const CARD_SELECTOR = "[data-item-id]";
 export const SEARCH_HIDDEN_CLASS = "is-search-hidden";
 export const GRABBED_CLASS = "is-grabbed";
 
+/** ¿Es `el` una card de primer nivel (hija directa del contenedor)? */
+export function isTopLevelCard(container: HTMLElement, el: unknown): el is HTMLElement {
+    return el instanceof HTMLElement && el.parentElement === container && el.matches(CARD_SELECTOR);
+}
+
+/** Nombre de una card para mensajes y anuncios (`data-item-name`, o la primera línea de `data-search`). */
+export function nameOf(card: HTMLElement, fallback = "item"): string {
+    return card.dataset.itemName ?? card.dataset.search?.split("\n")[0] ?? fallback;
+}
+
 /** Cards de primer nivel del contenedor, en el orden del DOM. */
 export function topLevelCards(container: HTMLElement): HTMLElement[] {
     return Array.from(container.children).filter(
@@ -47,4 +57,13 @@ export function rowNeighbor(container: HTMLElement, from: HTMLElement, direction
     const rowY = others.reduce((best, c) => Math.abs(c.y - originY) < Math.abs(best - originY) ? c.y : best, others[0].y);
     const row = others.filter(c => Math.abs(c.y - rowY) < 10);
     return row.reduce((best, c) => Math.abs(c.x - originX) < Math.abs(best.x - originX) ? c : best).card;
+}
+
+/** Desplazamiento actual del scroller (null = ventana), para medir posiciones independientes del scroll. */
+export function scrollOffset(scroller: HTMLElement | null): { x: number; y: number } {
+    return scroller ? { x: scroller.scrollLeft, y: scroller.scrollTop } : { x: window.scrollX, y: window.scrollY };
+}
+
+export function prefersReducedMotion(): boolean {
+    return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

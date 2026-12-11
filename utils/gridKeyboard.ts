@@ -9,7 +9,7 @@
 
 import { announce } from "./announce.js";
 import { FILTERED_EVENT } from "./channels.js";
-import { CARD_SELECTOR, GRABBED_CLASS, rowNeighbor, topLevelCardOf, topLevelCards, visibleCards } from "./gridCards.js";
+import { GRABBED_CLASS, isTopLevelCard, rowNeighbor, topLevelCardOf, topLevelCards, visibleCards } from "./gridCards.js";
 import { addStyle } from "./styleImport.js";
 
 export interface GridKeyboardOptions {
@@ -44,10 +44,7 @@ export function enableGridKeyboard(container: HTMLElement, options: GridKeyboard
         card.focus();
     }
 
-    const cardOfEvent = (e: Event): HTMLElement | null => {
-        const t = e.target;
-        return t instanceof HTMLElement && t.parentElement === container && t.matches(CARD_SELECTOR) ? t : null;
-    };
+    const cardOfEvent = (e: Event): HTMLElement | null => isTopLevelCard(container, e.target) ? e.target : null;
 
     function deleteCard(card: HTMLElement) {
         const name = card.dataset.itemName ?? "this item";

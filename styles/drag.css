@@ -1,0 +1,83 @@
+/* Arrastre de cards con pointer events (utils/dragSort.ts) */
+
+/* Las posiciones de las cards (offsetLeft/offsetTop) se miden respecto a la cuadrícula */
+.card-grid {
+  position: relative;
+}
+
+.card-grid > [data-item-id] {
+  position: relative;
+  cursor: grab;
+  /* Antes de la pulsación larga el dedo hace scroll normal; sin zoom por doble toque */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Hueco: la card original se queda en su sitio, del mismo tamaño, con el contenido oculto */
+.card-grid > .is-drag-hole {
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.card-grid > .is-drag-hole > * {
+  visibility: hidden;
+}
+
+/* Fantasma: clon de la card que sigue al puntero (solo transform) */
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  border-radius: var(--radius);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  will-change: transform;
+  cursor: grabbing;
+}
+
+/* Durante el arrastre: nada se selecciona y el cursor es de agarrar en toda la página */
+body.is-card-dragging,
+body.is-card-dragging * {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing !important;
+}
+
+/* Personaje sobre el centro de una categoría: la categoría se resalta entera */
+.card-grid > .is-drop-into {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+
+.card-grid > .is-drop-into > * {
+  opacity: 0.55;
+  transition: opacity var(--transition);
+}
+
+.card-grid > .is-drop-into::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  max-width: 90%;
+  padding: 6px 12px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translate(-50%, -50%);
+  box-shadow: var(--shadow-elev);
+  pointer-events: none;
+}

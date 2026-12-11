@@ -59,12 +59,6 @@
   white-space: nowrap;
 }
 
-.nav-item.is-drop-target {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  outline: 1px dashed var(--accent);
-}
-
 .channel-new {
   display: flex;
   align-items: center;
@@ -104,4 +98,24 @@
 .channel-item:hover .channel-count,
 .channel-item.is-active .channel-count {
   color: var(--muted);
+}
+
+/* Arrastrando un personaje: los canales se muestran como destinos */
+.channel-section.is-drag-active .channel-item {
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+}
+
+/* El primer selector gana en especificidad al borde discontinuo de .is-drag-active */
+.channel-section.is-drag-active .channel-item.is-drop-target,
+.nav-item.is-drop-target {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.nav-item.is-drop-target .channel-count {
+  background: var(--accent);
+  color: #fff;
 }
