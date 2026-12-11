@@ -35,9 +35,9 @@ export class GroupCard {
             card.dataset.itemId = String(group.id)
             card.dataset.itemType = "group"
         }
-        card.tabIndex = 0
-        card.setAttribute('role', 'link')
-        card.setAttribute('aria-label', `Open category ${group.name}`)
+        card.dataset.itemName = group.name
+        // El foco y el rol de lista los gestiona la cuadrícula (gridKeyboard); Espacio queda para "agarrar".
+        card.setAttribute('aria-label', `Category ${group.name}, ${count} character${count === 1 ? '' : 's'}. Enter to open.`)
 
         const shell = document.createElement('div')
         shell.className = "group-card-shell"
@@ -46,6 +46,7 @@ export class GroupCard {
         deleteButton.type = 'button'
         deleteButton.className = 'delButton'
         deleteButton.textContent = 'Delete'
+        deleteButton.tabIndex = -1
         deleteButton.setAttribute('aria-label', `Delete category ${group.name}`)
 
         const info = document.createElement('div')
@@ -67,7 +68,7 @@ export class GroupCard {
         const open = () => { if (group.id !== undefined) location.hash = channelHash(group.id) }
         card.addEventListener('click', open)
         card.addEventListener('keydown', (e) => {
-            if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
+            if (e.target === card && e.key === 'Enter') {
                 e.preventDefault()
                 open()
             }

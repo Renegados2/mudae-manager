@@ -2,6 +2,7 @@ import { DashboardIDB } from "../../database/DAO/indexedDB/DashboardIDB.js";
 import Group from "../../models/group";
 import { channelHash, currentChannelId, notifyDataChanged, onDataChanged } from "../../utils/channels.js";
 import { CHARACTER_MIME, DragPayload } from "../../utils/dragSort.js";
+import { moveCharacter } from "../../utils/moveCharacter.js";
 import { addStyle } from "../../utils/styleImport.js";
 
 const stylePath = './components/sidebarChannels/sidebarChannels.css';
@@ -70,7 +71,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
 
     if (home) {
         makeDropTarget(home, async (p) => {
-            if (p.groupId !== null) await dao.removeCharacterFromGroup(p.id, p.groupId);
+            await moveCharacter(dao, p.id, p.groupId, null);
         });
         if (onIndex) {
             home.addEventListener('click', (e) => {
@@ -97,9 +98,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
         link.append(hash, name);
 
         makeDropTarget(link, async (p) => {
-            if (p.groupId === group.id) return;
-            if (p.groupId !== null) await dao.removeCharacterFromGroup(p.id, p.groupId);
-            await dao.addCharacterToGroup(p.id, group.id!);
+            await moveCharacter(dao, p.id, p.groupId, group.id!);
         });
         return link;
     }

@@ -1,6 +1,8 @@
 /** Rutas de canal (`#channel-<id>`) y aviso de "los datos han cambiado" compartidos por la página y la barra lateral. */
 
 export const DATA_CHANGED_EVENT = "mudae:data-changed";
+/** La búsqueda ha cambiado qué cards se ven (se lanza sobre el contenedor de cards). */
+export const FILTERED_EVENT = "mudae:filtered";
 
 export function channelHash(groupId: number): string {
     return `#channel-${groupId}`;

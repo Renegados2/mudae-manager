@@ -2,11 +2,15 @@
  * Drag & drop para reordenar las cards de primer nivel del dashboard.
  *
  * - `computeReorder` es lógica pura (sin DOM) para poder testearla aislada.
- * - `enableDragSort` engancha los eventos HTML5 de drag & drop al contenedor.
+ * - `enableDragSort` engancha los eventos HTML5 de drag & drop al contenedor y, para teclado, el modo "agarrar":
+ *   Espacio coge la card enfocada, las flechas la mueven, Espacio/Enter la sueltan (un único guardado) y Esc cancela.
  *
  * Cada card de primer nivel debe tener `data-item-id` y `data-item-type` ("character" | "group").
  * Si el contenedor tiene `data-group-id`, las cards pertenecen a esa categoría.
  */
+
+import { announce } from "./announce.js";
+import { CARD_SELECTOR, GRABBED_CLASS, rowNeighbor, topLevelCardOf, topLevelCards, visibleCards } from "./gridCards.js";
 
 export type ReorderHandler = (id: number, newPosition: number) => Promise<void> | void;
 
@@ -20,7 +24,6 @@ export interface DragPayload {
     groupId: number | null;
 }
 
-const CARD_SELECTOR = "[data-item-id]";
 const CLASS_DRAGGING = "is-dragging";
 const CLASS_BEFORE = "drop-before";
 const CLASS_AFTER = "drop-after";
@@ -59,22 +62,31 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
     let queue: Promise<void> = Promise.resolve();
     let version = 0;
 
-    const topLevelCards = (): HTMLElement[] =>
-        Array.from(container.children).filter(
-            (c): c is HTMLElement => c instanceof HTMLElement && c.matches(CARD_SELECTOR)
-        );
+    const cards = (): HTMLElement[] => topLevelCards(container);
+    const resolveTopLevel = (node: EventTarget | null): HTMLElement | null => topLevelCardOf(container, node);
+    const nameOf = (el: HTMLElement): string => el.dataset.itemName ?? el.dataset.search?.split("\n")[0] ?? "item";
 
-    /** Card top-level que contiene al nodo (sube desde cards anidadas, p. ej. dentro de un grupo). */
-    const resolveTopLevel = (node: EventTarget | null): HTMLElement | null => {
-        let el = node instanceof Element ? node.closest<HTMLElement>(CARD_SELECTOR) : null;
-        while (el && el.parentElement !== container) {
-            el = el.parentElement ? el.parentElement.closest<HTMLElement>(CARD_SELECTOR) : null;
-        }
-        return el;
+    /** Guarda el nuevo puesto de `moved` (ya movido en el DOM). Compartido por ratón y teclado. */
+    const persist = (moved: HTMLElement, previousOrder: HTMLElement[]) => {
+        const myVersion = ++version;
+        const movedId = cardId(moved);
+        const newPosition = cards().indexOf(moved) + 1;
+
+        queue = queue
+            .then(() => onReorder(movedId, newPosition))
+            .catch(err => {
+                console.error("dragSort: no se pudo guardar el nuevo orden:", err);
+                // Solo revertimos si no hubo otro movimiento después; si lo hubo, el DOM ya es otro.
+                if (version === myVersion) {
+                    for (const card of previousOrder) {
+                        if (card.isConnected) container.appendChild(card);
+                    }
+                }
+            });
     };
 
     const prepare = () => {
-        for (const card of topLevelCards()) {
+        for (const card of cards()) {
             card.draggable = true;
             // Si no, arrastrar sobre la imagen arrastra la imagen y no la card.
             card.querySelectorAll("img").forEach(img => { img.draggable = false; });
@@ -148,35 +160,117 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
 
         const moved = dragged;
         const target = resolveTopLevel(e.target);
-        const cards = topLevelCards();
-        const previousOrder = cards;
-        const ids = cards.map(cardId);
+        const previousOrder = cards();
+        const placeAfter = target ? dropPlacement(e, target) : false;
         const next = target
-            ? computeReorder(ids, cardId(moved), cardId(target), dropPlacement(e, target))
+            ? computeReorder(previousOrder.map(cardId), cardId(moved), cardId(target), placeAfter)
             : null;
 
         reset();
         if (!next || !target) return;
 
         // Optimista: movemos el DOM ya y persistimos después.
-        const placeAfter = dropPlacement(e, target);
         if (placeAfter) target.after(moved); else target.before(moved);
+        persist(moved, previousOrder);
+    };
 
-        const myVersion = ++version;
-        const movedId = cardId(moved);
-        const newPosition = next.indexOf(movedId) + 1;
+    // ---- teclado: modo "agarrar"
+    let grabbed: HTMLElement | null = null;
+    let snapshot: HTMLElement[] = [];
+    let moving = false; // mover un nodo en el DOM le quita el foco un instante: no es "salir" de la card
 
-        queue = queue
-            .then(() => onReorder(movedId, newPosition))
-            .catch(err => {
-                console.error("dragSort: no se pudo guardar el nuevo orden:", err);
-                // Solo revertimos si no hubo otro movimiento después; si lo hubo, el DOM ya es otro.
-                if (version === myVersion) {
-                    for (const card of previousOrder) {
-                        if (card.isConnected) container.appendChild(card);
-                    }
+    const position = (el: HTMLElement) => `position ${cards().indexOf(el) + 1} of ${cards().length}`;
+
+    const release = () => {
+        grabbed?.classList.remove(GRABBED_CLASS);
+        grabbed = null;
+        snapshot = [];
+    };
+
+    const restore = (card: HTMLElement, order: HTMLElement[]) => {
+        moving = true;
+        for (const c of order) if (c.isConnected) container.appendChild(c);
+        if (card.isConnected) card.focus();
+        moving = false;
+    };
+
+    const grab = (card: HTMLElement) => {
+        grabbed = card;
+        snapshot = cards();
+        card.classList.add(GRABBED_CLASS);
+        announce(`${nameOf(card)} grabbed, ${position(card)}. Arrow keys move it, Space drops it, Escape cancels.`);
+    };
+
+    const moveGrabbed = (card: HTMLElement, key: string) => {
+        const visible = visibleCards(container);
+        const i = visible.indexOf(card);
+        let target: HTMLElement | null | undefined;
+        let after = false;
+
+        if (key === "ArrowLeft") { target = visible[i - 1]; }
+        else if (key === "ArrowRight") { target = visible[i + 1]; after = true; }
+        else if (key === "ArrowUp") { target = rowNeighbor(container, card, "up"); }
+        else if (key === "ArrowDown") { target = rowNeighbor(container, card, "down"); after = true; }
+        else if (key === "Home") { target = visible[0]; }
+        else if (key === "End") { target = visible[visible.length - 1]; after = true; }
+        if (!target || target === card) return;
+
+        moving = true;
+        if (after) target.after(card); else target.before(card);
+        card.focus();
+        moving = false;
+        announce(`${nameOf(card)}, ${position(card)}`);
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (grabbed && !grabbed.isConnected) release(); // un repintado se lo llevó
+
+        if (grabbed) {
+            const card = grabbed;
+            // Mientras hay algo agarrado, ninguna otra tecla debe llegar a la card (Enter abriría la categoría).
+            e.stopPropagation();
+            if (e.key === " " || e.key === "Enter") {
+                e.preventDefault();
+                const previous = snapshot;
+                const changed = cards().some((c, i) => c !== previous[i]);
+                release();
+                if (changed) {
+                    persist(card, previous);
+                    announce(`${nameOf(card)} dropped at ${position(card)}.`);
+                } else {
+                    announce(`${nameOf(card)} dropped, order unchanged.`);
                 }
-            });
+            } else if (e.key === "Escape") {
+                e.preventDefault();
+                const previous = snapshot;
+                release();
+                restore(card, previous);
+                announce(`Reorder cancelled. ${nameOf(card)} back at ${position(card)}.`);
+            } else if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") {
+                e.preventDefault();
+                moveGrabbed(card, e.key);
+            } else if (e.key !== "Tab") {
+                e.preventDefault();
+            }
+            return;
+        }
+
+        if (e.key !== " " || e.repeat) return;
+        const card = e.target;
+        if (card instanceof HTMLElement && card.parentElement === container && card.matches(CARD_SELECTOR)) {
+            e.preventDefault(); // Espacio no debe desplazar la página
+            grab(card);
+        }
+    };
+
+    const onFocusOut = (e: FocusEvent) => {
+        if (!grabbed || moving || e.target !== grabbed) return;
+        const card = grabbed;
+        const previous = snapshot;
+        release();
+        restore(card, previous); // salir de la card sin soltarla equivale a cancelar
+        announce("Reorder cancelled.");
     };
 
     const observer = new MutationObserver(prepare);
@@ -188,6 +282,8 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
     container.addEventListener("dragleave", onDragLeave);
     container.addEventListener("drop", onDrop);
     container.addEventListener("dragend", reset);
+    container.addEventListener("keydown", onKeyDown, true);
+    container.addEventListener("focusout", onFocusOut);
 
     return () => {
         observer.disconnect();
@@ -196,6 +292,9 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         container.removeEventListener("dragleave", onDragLeave);
         container.removeEventListener("drop", onDrop);
         container.removeEventListener("dragend", reset);
+        container.removeEventListener("keydown", onKeyDown, true);
+        container.removeEventListener("focusout", onFocusOut);
+        release();
         reset();
     };
 }

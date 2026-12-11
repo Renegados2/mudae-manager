@@ -1,0 +1,90 @@
+.shortcuts-btn {
+  appearance: none;
+  margin-top: 6px;
+  padding: 0;
+  color: var(--muted-dark);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.shortcuts-btn:hover,
+.shortcuts-btn:focus-visible {
+  color: var(--text);
+}
+
+.shortcuts-dialog {
+  width: min(560px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  padding: 20px 24px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-elev);
+}
+
+.shortcuts-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.shortcuts-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.shortcuts-group h3 {
+  margin: 16px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.shortcuts-group dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.shortcuts-group dt,
+.shortcuts-group dd {
+  margin: 0;
+}
+
+.shortcuts-group dd {
+  color: var(--text-normal);
+}
+
+.shortcuts-group kbd {
+  padding: 2px 6px;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.shortcuts-close {
+  appearance: none;
+  margin-top: 20px;
+  padding: 8px 16px;
+  color: #fff;
+  background: var(--accent);
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.shortcuts-close:hover {
+  background: var(--accent-hover);
+}

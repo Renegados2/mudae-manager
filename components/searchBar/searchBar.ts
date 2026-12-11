@@ -1,13 +1,17 @@
+import { announce } from "../../utils/announce.js";
+import { FILTERED_EVENT } from "../../utils/channels.js";
+import { SEARCH_HIDDEN_CLASS, visibleCards } from "../../utils/gridCards.js";
+import { isTypingTarget } from "../../utils/keys.js";
 import { matchesQuery } from "../../utils/search.js";
 import { addStyle } from "../../utils/styleImport.js";
 
 const stylePath = './components/searchBar/searchBar.css';
 const linkId = "searchBar";
-const HIDDEN_CLASS = "is-search-hidden";
 
 /**
  * Barra de búsqueda del dashboard. Filtra en vivo las cards del contenedor (sin repintar): se queda con las que
- * contienen lo escrito (letras seguidas) en su `data-search`. `Ctrl+K` / `⌘K` la enfoca desde cualquier punto de la página.
+ * contienen lo escrito (letras seguidas) en su `data-search`. `Ctrl+K` / `⌘K` (o `/`) la enfoca desde cualquier punto de la página;
+ * `Enter` o `↓` saltan a la primera card visible.
  * - Vale tanto para el dashboard global como para un canal; al cambiar de vista (hashchange) se vacía.
  * - Se vuelve a aplicar sola cuando el contenedor se repinta o se reordena.
  */
@@ -57,13 +61,13 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     const cards = () =>
         Array.from(container.children).filter((c): c is HTMLElement => c instanceof HTMLElement && c.dataset.itemId !== undefined);
 
-    function apply() {
+    function apply(): number {
         const query = input.value;
         let visible = 0;
         const all = cards();
         for (const card of all) {
             const show = matchesQuery(query, card.dataset.search ?? '');
-            card.classList.toggle(HIDDEN_CLASS, !show);
+            card.classList.toggle(SEARCH_HIDDEN_CLASS, !show);
             if (show) visible++;
         }
         bar.classList.toggle('has-value', query.length > 0);
@@ -72,6 +76,15 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
         } else {
             delete container.dataset.noResults;
         }
+        container.dispatchEvent(new Event(FILTERED_EVENT));
+        return visible;
+    }
+
+    /** Filtra al teclear y avisa del número de resultados a los lectores de pantalla. */
+    function onInput() {
+        const visible = apply();
+        if (!input.value.trim()) return;
+        announce(visible === 0 ? 'No results' : `${visible} result${visible === 1 ? '' : 's'}`);
     }
 
     function reset() {
@@ -79,20 +92,29 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
         apply();
     }
 
-    input.addEventListener('input', apply);
+    input.addEventListener('input', onInput);
     input.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        e.preventDefault();
-        if (input.value) reset(); else input.blur();
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            if (input.value) reset(); else input.blur();
+        } else if ((e.key === 'Enter' || e.key === 'ArrowDown') && !e.isComposing) {
+            const first = visibleCards(container)[0];
+            if (first) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
     });
     clear.addEventListener('click', () => { reset(); input.focus(); });
 
     document.addEventListener('keydown', (e) => {
-        if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
-            e.preventDefault(); // evita que el navegador use Ctrl+K para su propia barra
-            input.focus();
-            input.select();
-        }
+        const ctrlK = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+        const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey
+            && !isTypingTarget(e.target) && !document.querySelector('dialog[open]');
+        if (!ctrlK && !slash) return;
+        e.preventDefault(); // evita la barra de Ctrl+K del navegador y que "/" se escriba en el campo
+        input.focus();
+        input.select();
     });
 
     // Al repintar o reordenar el contenedor, el filtro se reaplica a las cards nuevas.

@@ -1,0 +1,23 @@
+/* Foco y modo "agarrar" de las cards del dashboard */
+.card-grid > [data-item-id] {
+  border-radius: var(--radius);
+}
+
+.card-grid > [data-item-id]:focus {
+  outline: none;
+}
+
+.card-grid > [data-item-id]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.card-grid > .is-grabbed {
+  z-index: 5;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  transform: scale(1.03);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  cursor: grabbing;
+  transition: transform var(--transition), box-shadow var(--transition);
+}

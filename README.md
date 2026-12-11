@@ -22,7 +22,8 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 - 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
 - ↕️ **Ordenar** arrastrando las tarjetas (drag & drop), en el dashboard y dentro de cada categoría.
 - 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
-- 🔎 **Buscar** en vivo con `Ctrl+K`.
+- 🔎 **Buscar** en vivo con `Ctrl+K` o `/`.
+- ⌨️ **Usarlo todo con el teclado**: moverte entre tarjetas, reordenar, mover personajes a una categoría y borrar (pulsa `?` para ver la chuleta).
 - 🧮 **Generar el comando `$sm`** con tu orden, ya troceado en mensajes de como máximo 2000 caracteres.
 
 ```mermaid
@@ -127,13 +128,40 @@ $sm Personaje 1 $ Personaje 2 $ Personaje 3 $ Personaje 4 $ Personaje 5
 
 ## ⌨️ Atajos
 
+Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lateral) para ver esta chuleta dentro de la app.
+
+**Globales y búsqueda**
+
 | Atajo | Dónde | Acción |
 | --- | --- | --- |
-| `Ctrl` + `K` (`⌘` + `K` en Mac) | Dashboard y canales | Enfocar la búsqueda |
+| `Ctrl` + `K` (`⌘` + `K` en Mac) o `/` | Dashboard y canales | Enfocar la búsqueda |
+| `?` | Cualquier página | Abrir la chuleta de atajos |
+| `Enter` o `↓` | En la búsqueda | Saltar a la primera tarjeta visible |
 | `Esc` | En la búsqueda | Borrar el texto; con la barra vacía, salir del campo |
 | `Enter` / `Esc` | Al crear una categoría | Crear / cancelar |
-| `Enter` / `Espacio` | Sobre una tarjeta de categoría | Abrirla |
-| `Esc` | En el diálogo de *Sort command* | Cerrarlo |
+| `Esc` | En los diálogos (*Sort command*, atajos, selector) | Cerrarlos |
+
+**Tarjetas** (la cuadrícula es una sola parada de `Tab`; dentro te mueves con las flechas)
+
+| Atajo | Acción |
+| --- | --- |
+| `←` `→` `↑` `↓` | Mover el foco entre tarjetas (arriba/abajo respetan las filas según el ancho de pantalla) |
+| `Inicio` / `Fin` | Primera / última tarjeta |
+| `Enter` | Abrir una categoría |
+| `M` | Mover un personaje a una categoría (selector filtrable; dentro de un canal también ofrece volver al dashboard) |
+| `Supr` / `Retroceso` | Borrar la tarjeta, con confirmación |
+| `Esc` | Dentro de un canal, volver al dashboard |
+
+**Reordenar con el teclado** (modo «agarrar»)
+
+| Atajo | Acción |
+| --- | --- |
+| `Espacio` | Agarrar la tarjeta enfocada |
+| `←` `→` `↑` `↓` `Inicio` `Fin` | Moverla |
+| `Espacio` o `Enter` | Soltarla (se guarda una sola vez) |
+| `Esc` | Cancelar y dejarla donde estaba (salir de la tarjeta también cancela) |
+
+Los cambios (agarrada, posición, resultados de la búsqueda, movimientos) se anuncian a los lectores de pantalla mediante una región `aria-live`. No uso `Alt`+flechas porque chocan con Atrás/Adelante del navegador. El borrado con teclado pide confirmación para no perder personajes por un toque accidental.
 
 ## 💡 Recomendaciones
 
@@ -159,18 +187,6 @@ Comprobar tipos sin generar archivos (añade `--noUnusedLocals` para detectar va
 npx -y -p typescript tsc --noEmit
 ```
 
-### 🧪 Tests
-
-Viven en `tests/` con su propio `package.json` (solo dependencias de desarrollo; la app sigue sin dependencias). Usan el runner nativo de Node (`node --test`), jsdom y fake-indexeddb, y requieren **Node 22 o superior**.
-
-```powershell
-cd tests
-npm install   # solo la primera vez
-npm test      # compila con tsc y ejecuta los tests
-```
-
-Cubren el parser del comando `$sm`, el drag & drop y el reordenado, las categorías, la búsqueda, la importación (estados y redirección) y la persistencia en IndexedDB.
-
 ## 🧱 Estructura del proyecto
 
 ```text
@@ -179,14 +195,15 @@ Cubren el parser del comando `$sm`, el drag & drop y el reordenado, las categor�
 │   ├── characterCard/       # Tarjeta de personaje
 │   ├── groupCard/           # Tarjeta de categoría (portada en mosaico)
 │   ├── sidebarChannels/     # Categorías como canales en la barra lateral
-│   ├── searchBar/           # Barra de búsqueda (Ctrl+K)
+│   ├── searchBar/           # Barra de búsqueda (Ctrl+K o /)
+│   ├── categoryPicker/      # Selector filtrable de categoría (tecla M)
+│   ├── shortcutsHelp/       # Chuleta de atajos (tecla ?)
 │   └── sortCommandDialog/   # Botón y diálogo de Sort command
 ├── database/                # Conexión, esquema y DAO de IndexedDB
 ├── models/                  # Tipos e interfaces (Character, Group, DashboardItem)
 ├── scripts/                 # Puntos de entrada: script.ts (dashboard) e import.ts
-├── styles/                  # base.css, index.css e import.css (esta última incluye el layout común)
-├── utils/                   # parsers, renderer, dragSort, sortCommand, search, channels, styleImport
-├── tests/                   # Tests (node --test + jsdom + fake-indexeddb)
+├── styles/                  # base.css, index.css, import.css (esta última incluye el layout común) y keyboard.css (foco y modo agarrar)
+├── utils/                   # parsers, renderer, dragSort, gridKeyboard, gridCards, announce, moveCharacter, sortCommand, search, channels, styleImport
 ├── assets/                  # Imágenes estáticas
 ├── env.ts                   # Configuración de la base de datos y modo debug
 ├── index.html               # Dashboard

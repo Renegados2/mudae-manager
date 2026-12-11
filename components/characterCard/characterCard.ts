@@ -29,10 +29,12 @@ export class CharacterCard {
             card.dataset.itemId = String(this.character.id)
             card.dataset.itemType = "character"
         }
+        card.dataset.itemName = this.character.name
+        card.setAttribute('aria-label', `${this.character.name}, ${this.character.kakera} kakera`)
         /* html */
         card.innerHTML = `
             <div class="char-card">
-                <button class="delButton" type="button" aria-label="Delete ${this.character.name}">Delete</button>
+                <button class="delButton" type="button" tabindex="-1" aria-label="Delete ${this.character.name}">Delete</button>
                 <img src="${this.character.imgUrl}" alt="${this.character.name}" class="char-img" loading="lazy">
                 <div class="char-info">
                     <h3 class="char-name">${this.character.name}</h3>

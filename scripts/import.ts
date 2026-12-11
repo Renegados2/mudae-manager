@@ -4,6 +4,7 @@ import Character from "../models/character.js";
 import DashboardItem from "../models/dashboardItem.js";
 import { parseRawInputCharacters } from "../utils/parsers.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
@@ -133,3 +134,4 @@ importButton.addEventListener('click', importButtonClick)
 importData.addEventListener('input', () => { if (state === 'idle' || state === 'error') setState('idle') })
 
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
