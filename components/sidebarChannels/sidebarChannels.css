@@ -85,3 +85,23 @@
 .channel-input.is-invalid {
   border-color: var(--danger);
 }
+
+.channel-count {
+  flex-shrink: 0;
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--bg-elev);
+  color: var(--muted-dark);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.channel-item:hover .channel-count,
+.channel-item.is-active .channel-count {
+  color: var(--muted);
+}

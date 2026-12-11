@@ -3,6 +3,7 @@ import Group from "../../models/group";
 import { channelHash, currentChannelId, notifyDataChanged, onDataChanged } from "../../utils/channels.js";
 import { CHARACTER_MIME, DragPayload } from "../../utils/dragSort.js";
 import { moveCharacter } from "../../utils/moveCharacter.js";
+import { plural } from "../../utils/stats.js";
 import { addStyle } from "../../utils/styleImport.js";
 
 const stylePath = './components/sidebarChannels/sidebarChannels.css';
@@ -95,7 +96,14 @@ export function mountChannelList(nav: HTMLElement | null): void {
         const name = document.createElement('span');
         name.className = 'channel-name';
         name.textContent = group.name;
-        link.append(hash, name);
+        // Contador discreto; el lector de pantalla lo oye en la etiqueta del enlace ("nombre, 3 characters").
+        const characters = group.characters?.length ?? 0;
+        const counter = document.createElement('span');
+        counter.className = 'channel-count';
+        counter.textContent = characters.toLocaleString();
+        counter.setAttribute('aria-hidden', 'true');
+        link.setAttribute('aria-label', `${group.name}, ${plural(characters, 'character')}`);
+        link.append(hash, name, counter);
 
         makeDropTarget(link, async (p) => {
             await moveCharacter(dao, p.id, p.groupId, group.id!);

@@ -1,0 +1,127 @@
+/* Estados de la cuadrícula del dashboard: tarjetas esqueleto mientras carga y mensaje de colección vacía. */
+
+/* Mientras carga no se enseña el mensaje de "vacío" del CSS (index.css) */
+.card-grid[aria-busy="true"]:empty::before {
+  content: none;
+}
+
+/* ---- Esqueletos: misma caja que .char-card (characterCard.css) */
+.skeleton-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--bg-elev);
+  border-radius: var(--radius);
+  pointer-events: none;
+  user-select: none;
+}
+
+.skeleton-img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--bg-elev);
+}
+
+.skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  flex: 1;
+  font-size: 15px;
+}
+
+/* Hueco del nombre: dos líneas como .char-name (min-height 2.7em) */
+.skeleton-name {
+  height: 2.7em;
+  width: 80%;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+}
+
+/* Hueco del kakera: mismo alto que la pastilla .char-meta */
+.skeleton-meta {
+  margin-top: auto;
+  width: 88px;
+  height: calc(13px * 1.4 + 8px);
+  border-radius: 4px;
+  background: var(--bg-elev);
+}
+
+/* Brillo suave que cruza la tarjeta */
+.skeleton-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--line-soft) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Al aparecer, un fundido corto para que no salten de golpe */
+.skeleton-card {
+  animation: skeleton-in 200ms ease-out both;
+}
+
+@keyframes skeleton-shimmer {
+  to { transform: translateX(100%); }
+}
+
+@keyframes skeleton-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* base.css solo acorta las animaciones: aquí se quitan para que quede un bloque quieto */
+  .skeleton-card,
+  .skeleton-card::after {
+    animation: none !important;
+  }
+  .skeleton-card::after {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .skeleton-info {
+    padding: 10px;
+    font-size: 14px;
+  }
+}
+
+/* ---- Colección vacía (mismo aspecto que el mensaje de index.css, pero con enlace) */
+.grid-empty {
+  grid-column: 1 / -1;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+}
+
+.grid-empty p {
+  margin: 0;
+}
+
+.grid-empty-title {
+  margin-bottom: 6px !important;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.grid-empty-link {
+  color: var(--accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.grid-empty-link:hover {
+  color: var(--text);
+}

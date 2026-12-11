@@ -1,6 +1,7 @@
 import { DashboardIDB } from "../../database/DAO/indexedDB/DashboardIDB.js";
 import Group from "../../models/group";
 import { channelHash, notifyDataChanged } from "../../utils/channels.js";
+import { characterStats, plural } from "../../utils/stats.js";
 import { addStyle } from "../../utils/styleImport.js";
 
 const stylePath = './components/groupCard/groupCard.css';
@@ -24,7 +25,9 @@ export class GroupCard {
 
     public render(): HTMLDivElement {
         const group = this.group
-        const count = group.characters?.length ?? 0
+        const stats = characterStats(group.characters ?? [])
+        const count = stats.characters
+        const summary = `${plural(count, 'character')} · ${stats.kakera.toLocaleString()} kakera`
 
         const card = document.createElement('div')
         card.className = "group-card"
@@ -37,7 +40,7 @@ export class GroupCard {
         }
         card.dataset.itemName = group.name
         // El foco y el rol de lista los gestiona la cuadrícula (gridKeyboard); Espacio queda para "agarrar".
-        card.setAttribute('aria-label', `Category ${group.name}, ${count} character${count === 1 ? '' : 's'}. Enter to open.`)
+        card.setAttribute('aria-label', `Category ${group.name}, ${plural(count, 'character')}, ${stats.kakera.toLocaleString()} kakera. Enter to open.`)
 
         const shell = document.createElement('div')
         shell.className = "group-card-shell"
@@ -59,7 +62,7 @@ export class GroupCard {
         title.append(hash, group.name)
         const meta = document.createElement('p')
         meta.className = 'group-meta'
-        meta.textContent = `${count} character${count === 1 ? '' : 's'}`
+        meta.textContent = summary
         info.append(title, meta)
 
         shell.append(deleteButton, this.renderCover(), info)

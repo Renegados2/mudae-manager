@@ -5,13 +5,14 @@ import DashboardItem from "../models/dashboardItem.js";
 import { parseRawInputCharacters } from "../utils/parsers.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
+import { queueToast } from "../components/toast/toast.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
 
 const DASHBOARD_URL = "index.html"
 const MIN_LOADING_MS = 700      // para que la animación se vea aunque la importación sea instantánea
-const SUCCESS_HOLD_MS = 1100    // tiempo con el check visible antes de redirigir
+const SUCCESS_HOLD_MS = 1800    // tiempo con el check y el resumen visibles antes de redirigir
 const LEAVE_MS = 250            // fundido de salida del panel
 const ERROR_SHAKE_MS = 450
 
@@ -81,13 +82,14 @@ async function fail(message: string, startedAt: number) {
     if (state === 'error') importButton.dataset.state = 'idle' // vuelve a poder pulsarse; el mensaje se queda
 }
 
+/** "12 new, 3 already in your collection" · "Nothing new: all 15 were already in your collection" */
 function summarize(added: number, parsed: number): string {
     const skipped = parsed - added
     if (added === 0) return parsed === 1
-        ? 'Nothing new: that character was already in your collection.'
-        : `Nothing new: all ${parsed} characters were already in your collection.`
-    const base = `${added} character${added === 1 ? '' : 's'} added`
-    return skipped > 0 ? `${base} · ${skipped} already existed.` : `${base}.`
+        ? 'Nothing new: it was already in your collection'
+        : `Nothing new: all ${parsed.toLocaleString()} were already in your collection`
+    if (skipped <= 0) return `${added.toLocaleString()} new character${added === 1 ? '' : 's'}`
+    return `${added.toLocaleString()} new, ${skipped.toLocaleString()} already in your collection`
 }
 
 async function importButtonClick() {
@@ -115,8 +117,13 @@ async function importButtonClick() {
         const dashboardDao = new DashboardIDB()
         const added = await dashboardDao.saveBulk(dashboardItems)
 
+        const summary = summarize(added, characters.length)
+        // Se guarda ya para el aviso del dashboard: así llega aunque el usuario se vaya antes de la redirección.
+        queueToast(added > 0 ? `Import complete: ${summary}.` : `${summary}.`)
+
         await waitMinimum(startedAt)
-        setState('success', summarize(added, characters.length))
+        // .import-status ya es una región aria-live: el lector de pantalla lee el resumen desde ahí.
+        setState('success', summary)
         if (debug) console.log("-----------------  Ended import  -----------------");
 
         await sleep(SUCCESS_HOLD_MS)
