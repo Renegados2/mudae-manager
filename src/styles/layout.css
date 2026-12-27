@@ -154,6 +154,19 @@
   font-size: 12px;
 }
 
+.sidebar-guide {
+  display: block;
+  width: fit-content;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sidebar-guide:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .main-pane {
   min-width: 0;
   display: flex;

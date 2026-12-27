@@ -19,6 +19,7 @@ function openGraph(html: string): string {
     <meta property="og:image" content="${image}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="${texts.introImageAlt}">
     <meta name="twitter:card" content="summary_large_image">
 `;
 }
@@ -47,6 +48,7 @@ export default defineConfig({
     server: { port: 3000, strictPort: true },
     preview: { port: 3000, strictPort: true },
     build: {
+        assetsDir: "static", // nombres con hash: public/_headers deja que el navegador los guarde para siempre
         rollupOptions: { input: ["index.html", "import.html", "404.html", "guides/export-mudae-list.html", "guides/sort-mudae-harem.html"] },
     },
     test: {
