@@ -262,3 +262,9 @@
 .import-tip details p {
   margin-top: 6px;
 }
+
+.import-tip a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -50,6 +50,9 @@ Abre `http://localhost:3000`:
 | --- | --- | --- |
 | Dashboard | `/` o `/index.html` | Tarjetas, categorías, búsqueda y *Sort command* |
 | Importar | `/import.html` | Pegar el resultado de `$mmiks` |
+| Guías | `/guides/export-mudae-list` y `/guides/sort-mudae-harem` | Exportar con `$mmiks` y ordenar con `$sm` (en inglés) |
+
+Con la colección vacía, la portada enseña una presentación de la app.
 
 > [!IMPORTANT]
 > Hay que usar el servidor: la app usa módulos ES y `file://` no los carga.
@@ -203,6 +206,7 @@ Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 .
 ├── index.html               # Dashboard
 ├── import.html              # Página de importación
+├── guides/                  # Guías en inglés (HTML sin código)
 ├── public/                  # Archivos que se copian tal cual (favicon, imagen del kakera)
 ├── src/
 │   ├── pages/               # Puntos de entrada: dashboard.ts e import.ts
@@ -213,7 +217,7 @@ Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 │   ├── components/          # Una carpeta por componente, con su .ts y su .css
 │   ├── lib/                 # announce (aria-live) y keys
 │   ├── styles/              # base.css, layout.css (común), dashboard.css e import.css
-│   ├── i18n/                # en.ts: todos los textos de la app
+│   ├── i18n/                # en.ts: textos de la app; enPages.ts: presentación y guías
 │   └── env.ts               # Configuración de la base de datos y modo debug
 ├── tests/                   # Tests (Vitest)
 ├── .github/workflows/ci.yml # Tests y compilación con cada subida
