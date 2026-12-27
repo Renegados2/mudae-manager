@@ -69,7 +69,7 @@ Con la colección vacía, la portada enseña una presentación de la app.
 1. En Discord, ejecuta `$mmiks` y copia el resultado.
 2. Entra en `/import.html`.
 3. Pega el texto y pulsa **Add characters**.
-4. El botón muestra el progreso; al terminar verás un resumen (por ejemplo, *12 new, 3 already in your collection*) y la app te lleva al dashboard, donde el mismo resumen aparece unos segundos en un aviso.
+4. El botón muestra el progreso; al terminar verás un resumen (por ejemplo, *12 new, 3 updated*) y la app te lleva al dashboard, donde el mismo resumen aparece unos segundos en un aviso.
 
 El parser espera líneas con este formato:
 
@@ -78,10 +78,11 @@ Nombre 103 ka - https://...
 ```
 
 - Los miles pueden ir con punto o con coma (`1.884 ka`, `1,884 ka`). Sin kakera, el personaje se guarda con 0.
-- Las líneas que no se reconocen se enseñan al terminar; las líneas sueltas «Imgur» se ignoran.
+- Las líneas que no se reconocen se enseñan antes de guardar; las líneas sueltas «Imgur» se ignoran.
 - Con varias colecciones, los personajes se añaden a la que está abierta.
 
-- Reimportar es seguro: los personajes que ya tienes (también los que están dentro de una categoría) se omiten, no se duplican.
+- Al volver a importar, los nuevos se añaden al final y los que ya tienes (también dentro de una categoría) actualizan su kakera e imagen, sin cambiar el orden ni las categorías. Una lista sin kakera no borra el que ya se conoce.
+- Antes de guardar se revisan los cambios. Los personajes que ya no salen en la lista aparecen sin marcar, y solo se borran los que marques.
 - Si no se reconoce ningún personaje, o falla el guardado, el botón se sacude, avisa y **no** redirige ni guarda nada.
 - Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
 
@@ -235,7 +236,7 @@ Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 ├── src/
 │   ├── pages/               # Puntos de entrada: dashboard.ts e import.ts
 │   ├── app/                 # actions (cambios y deshacer), channels (rutas y avisos) y collections (la abierta)
-│   ├── domain/              # Tipos, operations, parser, backup, sortCommand, search y stats
+│   ├── domain/              # Tipos, operations, parser, importDiff, backup, sortCommand, search y stats
 │   ├── data/                # db (conexión y versiones) y collectionStore
 │   ├── grid/                # Arrastre, animación, auto-scroll, teclado y pintado de la cuadrícula
 │   ├── components/          # Una carpeta por componente, con su .ts y su .css

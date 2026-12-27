@@ -1,11 +1,14 @@
-import { changeItems, openCollection } from "../app/collections.js";
+import { openCollection } from "../app/collections.js";
 import { onDataChanged } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { debug } from "../env.js";
-import { addCharacters } from "../domain/operations.js";
+import { getAll, update } from "../data/collectionStore.js";
+import Character from "../domain/character.js";
+import { applyImport, diffImport } from "../domain/importDiff.js";
 import { parseCharacterList } from "../domain/parser.js";
 import { keepData } from "../lib/persist.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
+import { importReview } from "../components/importReview/importReview.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
@@ -87,35 +90,13 @@ async function fail(message: string, startedAt: number) {
     if (state === 'error') importButton.dataset.state = 'idle' // vuelve a poder pulsarse; el mensaje se queda
 }
 
-/** "12 new, 3 already in your collection" · "Nothing new: all 15 were already in your collection" */
-function summarize(added: number, parsed: number): string {
-    const skipped = parsed - added
-    if (added === 0) return t.import.nothingNew(parsed)
-    if (skipped <= 0) return t.import.added(added)
-    return t.import.partial(added, skipped)
-}
+/** Revisión abierta y la colección que se está revisando. */
+let review: { element: HTMLElement; collectionId: number } | null = null
 
-/** Lista de las líneas que no son un personaje, con el enlace para seguir. */
-function showUnrecognized(lines: string[]) {
-    const box = document.createElement('div')
-    box.className = 'import-unrecognized'
-    const details = document.createElement('details')
-    details.open = true
-    const summary = document.createElement('summary')
-    summary.textContent = t.import.unrecognized(lines.length)
-    const list = document.createElement('ul')
-    list.append(...lines.map(line => {
-        const li = document.createElement('li')
-        li.textContent = line
-        return li
-    }))
-    details.append(summary, list)
-    const link = document.createElement('a')
-    link.href = DASHBOARD_URL
-    link.textContent = t.import.openCollection
-    box.append(details, link)
-    importPanel?.append(box)
-    box.scrollIntoView?.({ block: 'nearest' })
+function closeReview() {
+    review?.element.remove()
+    review = null
+    if (importPanel) importPanel.hidden = false
 }
 
 async function importButtonClick() {
@@ -135,29 +116,61 @@ async function importButtonClick() {
             return
         }
 
-        let added = 0
-        await changeItems(items => {
-            const after = addCharacters(items, characters)
-            added = after.length - items.length
+        const collectionId = (await openCollection()).current.id
+        const diff = diffImport(await getAll(collectionId), characters)
+        // Si solo hay personajes nuevos (la primera vez) o no cambia nada, no hay nada que revisar.
+        if (diff.updated.length + diff.missing.length + unrecognized.length === 0) {
+            await save(collectionId, characters, [], startedAt)
+            return
+        }
+
+        const element = importReview({
+            diff,
+            unrecognized,
+            onSave: (remove) => {
+                closeReview()
+                importButton.focus()
+                setState('loading')
+                void save(collectionId, characters, remove, performance.now())
+            },
+            onBack: () => {
+                closeReview()
+                importData.focus()
+            },
+        })
+        setState('idle')
+        review = { element, collectionId }
+        if (importPanel) importPanel.hidden = true
+        importPanel?.after(element)
+        window.scrollTo(0, 0)
+        element.querySelector('h2')?.focus()
+    } catch (err) {
+        console.error("Import failed:", err)
+        await fail(t.import.failed, startedAt)
+    }
+}
+
+/** Guarda la importación en la colección que se ha comparado y pasa al dashboard. */
+async function save(collectionId: number, characters: Character[], remove: Character[], startedAt: number) {
+    try {
+        let summary = ''
+        await update(collectionId, items => {
+            const after = applyImport(items, characters, remove)
+            const { added, updated, missing } = diffImport(items, characters)
+            const removed = missing.length - diffImport(after, characters).missing.length
+            summary = t.import.summary(added.length, updated.length, removed)
             return after
         })
         keepData()
 
         showIntro(false)
-        const summary = summarize(added, characters.length)
         // Se guarda ya para el aviso del dashboard: así llega aunque el usuario se vaya antes de la redirección.
-        if (unrecognized.length === 0) queueToast(added > 0 ? t.import.complete(summary) : `${summary}.`)
+        queueToast(summary ? t.import.complete(summary) : `${t.import.unchanged}.`)
 
         await waitMinimum(startedAt)
         // .import-status ya es una región aria-live: el lector de pantalla lee el resumen desde ahí.
-        setState('success', summary)
+        setState('success', summary || t.import.unchanged)
         if (debug) console.log("-----------------  Ended import  -----------------");
-
-        if (unrecognized.length > 0) {
-            // Sin redirección: hay que poder leer qué líneas se han quedado fuera.
-            showUnrecognized(unrecognized)
-            return
-        }
 
         await sleep(SUCCESS_HOLD_MS)
         importPanel?.classList.add('is-leaving')
@@ -173,16 +186,18 @@ importButton.addEventListener('click', importButtonClick)
 // Editar el texto después de un error limpia el aviso.
 importData.addEventListener('input', () => { if (state === 'idle' || state === 'error') setState('idle') })
 
-// Con varias colecciones, el título dice a cuál se añade.
+// Con varias colecciones, el título dice a cuál se añade. Al cambiar de colección se cierra la revisión.
 const heading = document.getElementById('import-heading')
 const defaultHeading = heading?.textContent ?? ''
-async function updateHeading() {
+async function collectionChanged() {
     const { collections, current } = await openCollection()
+    // La revisión compara con una colección concreta: si se abre otra, ya no vale.
+    if (review && review.collectionId !== current.id) closeReview()
     if (heading) heading.textContent = collections.length > 1 ? t.collections.importHeading(current.name) : defaultHeading
 }
-onDataChanged(updateHeading)
-window.addEventListener('hashchange', updateHeading)
-void updateHeading()
+onDataChanged(collectionChanged)
+window.addEventListener('hashchange', collectionChanged)
+void collectionChanged()
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
