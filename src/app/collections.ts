@@ -1,7 +1,7 @@
-import { getAll, listCollections, update } from "../data/collectionStore.js";
+import { getAll, listCollections, onOtherTabChange, update } from "../data/collectionStore.js";
 import Collection from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
-import { routeCollectionId } from "./channels.js";
+import { notifyDataChanged, routeCollectionId } from "./channels.js";
 
 const LAST_KEY = "mudae:last-collection";
 
@@ -53,6 +53,24 @@ export async function openItems(): Promise<DashboardItem[]> {
 
 /** Todas las colecciones con su contenido, y cambiarlas por las de una copia de seguridad. */
 export { readAll as readCollections, replaceAll as replaceCollections } from "../data/collectionStore.js";
+
+/**
+ * Repinta cuando los datos han cambiado sin que esta página se entere: en otra pestaña, o mientras el navegador la tenía
+ * congelada y se vuelve a ella con Atrás. Una pestaña oculta espera a que se mire: leer la colección la apunta como la última abierta.
+ */
+export function followOutsideChanges(): void {
+    let pending = false;
+    onOtherTabChange(() => {
+        if (document.hidden) pending = true;
+        else notifyDataChanged();
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !pending) return;
+        pending = false;
+        notifyDataChanged();
+    });
+    window.addEventListener("pageshow", (e) => { if (e.persisted) notifyDataChanged(); });
+}
 
 /** Aplica un cambio de domain/operations.ts a la colección abierta. Devuelve cómo queda. */
 export async function changeItems(change: (items: DashboardItem[]) => DashboardItem[]): Promise<DashboardItem[]> {

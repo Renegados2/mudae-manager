@@ -56,7 +56,7 @@ export const en = {
         deleteLabel: (name: string) => `Delete ${name}`,
         deleted: (name: string) => `Deleted ${name}.`,
         deleteFailed: (name: string) => `Could not delete ${name}.`,
-        label: (name: string, kakera: number) => `${name}, ${kakera} kakera`,
+        label: (name: string, kakera: number) => `${name}, ${num(kakera)} kakera`,
         fallbackName: "this item",
     },
     move: {
@@ -110,11 +110,13 @@ export const en = {
     sort: {
         title: "Sort command",
         empty: "No characters to sort.",
-        summary: (total: number, commands: number) => `${total} characters in ${commands} command${commands === 1 ? "" : "s"}. Send them to Discord in this order:`,
+        summary: (total: number, commands: number) => `${characters(total)} in ${commands} command${commands === 1 ? ". Send it to Discord:" : "s. Send them to Discord in this order:"}`,
         skipped: (names: string) => `Not included (name too long for one command): ${names}`,
         command: (index: number, total: number) => total === 1 ? "Command" : `Command ${index} of ${total}`,
         copy: "Copy",
         copied: "Copied",
+        copyAgain: "✓ Copy again",
+        failed: "Could not read your collection. Try again.",
         copyFailed: "Copy failed",
     },
     select: {

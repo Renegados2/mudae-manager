@@ -51,14 +51,22 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler, onMo
         menu.remove();
         menu = null;
         document.removeEventListener('pointerdown', onOutside, true);
+        window.removeEventListener('scroll', onScroll);
         const card = menuCard;
         menuCard = null;
-        if (returnFocus && card?.isConnected) card.focus();
+        if (returnFocus && card?.isConnected) card.focus({ preventScroll: true });
     }
 
     const onOutside = (e: Event) => {
-        if (menu && e.target instanceof Node && !menu.contains(e.target)) close(false);
+        if (!menu || !(e.target instanceof Element) || menu.contains(e.target)) return;
+        // Sobre su propio botón ⋯ lo cierra el click, que si no lo volvería a abrir.
+        if (e.target.closest('.card-menu-btn') && menuCard?.contains(e.target)) return;
+        close(false);
     };
+
+    // El menú está fijo en la pantalla: al desplazar la página se quedaría sobre otra card. Con el campo de posición se
+    // queda, porque el teclado del móvil también desplaza la página.
+    const onScroll = () => { if (menu?.getAttribute('role') === 'menu') close(true); };
 
     function place(el: HTMLElement, card: HTMLElement) {
         const r = card.getBoundingClientRect();
@@ -123,6 +131,7 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler, onMo
         place(el, card);
         menu = el;
         document.addEventListener('pointerdown', onOutside, true);
+        window.addEventListener('scroll', onScroll, { passive: true });
         el.querySelector<HTMLButtonElement>('.card-menu-item:not(:disabled)')?.focus();
     }
 
@@ -188,7 +197,8 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler, onMo
         e.preventDefault();
         e.stopPropagation(); // que no llegue a la card (en una categoría abriría el canal)
         const card = topLevelCardOf(container, button);
-        if (card) open(card);
+        if (!card) return;
+        if (card === menuCard) close(true); else open(card);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {

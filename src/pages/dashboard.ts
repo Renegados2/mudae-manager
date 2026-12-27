@@ -7,7 +7,7 @@ import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
 import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { openCollection, OpenCollection, openItems } from "../app/collections.js";
+import { followOutsideChanges, openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { takeJump } from "../app/jump.js";
@@ -81,7 +81,11 @@ function showJump() {
 
 /** Activa el arrastre, el teclado y el menú sobre las cards pintadas (`groupId`: la categoría abierta, o null). */
 function enableView(groupId: number | null, label: string, onBack?: () => void) {
-    const disposeDrag = enableDragSort(characterCardContainer, async (id, position) => { await saveOrder(id, groupId, position) })
+    const disposeDrag = enableDragSort(characterCardContainer, async (id, position) => {
+        const items = await saveOrder(id, groupId, position)
+        // Las categorías de la barra lateral siguen el orden de la colección. No se repinta la cuadrícula: ya está en orden.
+        if (items.some(i => i.id === id && i.type === 'group')) refreshChannels()
+    })
     const pickCategory = (card: HTMLElement) => { void chooseCategory([Number(card.dataset.itemId)], nameOf(card), groupId) }
     const disposeKeys = enableGridKeyboard(characterCardContainer, {
         label,
@@ -162,7 +166,7 @@ async function render() {
         characterCardContainer.dataset.empty = t.category.empty
         characterCardContainer.dataset.groupId = String(group.id)
         if (pageTitle) pageTitle.textContent = `# ${group.name}`
-        baseSubtitle = formatStats(characterStats(group.characters ?? [])) + (hasMouse ? t.collection.dragHint : '')
+        baseSubtitle = formatStats(characterStats(group.characters ?? [])) + (hasMouse && group.characters.length > 1 ? t.collection.dragHint : '')
         document.title = t.collection.categoryTitle(group.name)
 
         renderCards(group.characters ?? [], characterCardContainer, (item) => { void deleteCard(item, group.id!) })
@@ -200,6 +204,7 @@ async function render() {
 
 window.addEventListener('hashchange', render)
 onDataChanged(render)
+followOutsideChanges()
 // Soltar un personaje en el centro de una card de categoría lo mete dentro (la cuadrícula no reordena).
 characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
     const drop = (e as CustomEvent<DropDetail>).detail
@@ -213,7 +218,7 @@ characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
-mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
 // La barra de búsqueda va antes que los botones: el CSS los coloca por orden.

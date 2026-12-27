@@ -116,7 +116,8 @@ export function openPicker<T>(config: PickerConfig<T>): Promise<T | null> {
             }
         });
 
-        dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+        // mousedown y no click: seleccionar texto y soltar fuera no debe cerrarlo.
+        dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) dialog.close(); });
         dialog.addEventListener('close', () => {
             dialog.remove();
             previousFocus?.focus();

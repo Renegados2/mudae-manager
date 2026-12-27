@@ -2,6 +2,7 @@ import Group from "../../domain/group.js";
 import { channelHash } from "../../app/channels.js";
 import { characterStats, formatStats } from "../../domain/stats.js";
 import { t } from "../../i18n/index.js";
+import { imageFallback } from "../../lib/imageFallback.js";
 import "./groupCard.css";
 
 /** Máximo de personajes que se dibujan en el mosaico de portada (1 y 2 arriba, 3 y 4 abajo). */
@@ -97,6 +98,7 @@ export class GroupCard {
         for (const character of shown) {
             const img = document.createElement('img')
             img.className = 'cover-img'
+            img.addEventListener('error', imageFallback)
             img.src = character.imgUrl
             img.alt = character.name
             img.loading = 'lazy'

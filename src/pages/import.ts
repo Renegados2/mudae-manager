@@ -1,5 +1,5 @@
 import { importCharacters } from "../app/actions.js";
-import { openCollection } from "../app/collections.js";
+import { followOutsideChanges, openCollection } from "../app/collections.js";
 import { onDataChanged } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { debug } from "../env.js";
@@ -190,6 +190,15 @@ async function collectionChanged() {
 onDataChanged(collectionChanged)
 window.addEventListener('hashchange', collectionChanged)
 void collectionChanged()
+followOutsideChanges()
+
+// Con Atrás, el navegador puede devolver esta página tal como se quedó al salir: importada y ya desvanecida.
+window.addEventListener('pageshow', (e) => {
+    if (!e.persisted || state !== 'success') return
+    importPanel?.classList.remove('is-leaving')
+    importData.value = ''
+    setState('idle')
+})
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))

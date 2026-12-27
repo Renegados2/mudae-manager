@@ -4,6 +4,14 @@ import { BY_COLLECTION, COLLECTIONS, getDatabase, ITEMS } from "./db.js";
 
 const byPosition = (a: { position?: number }, b: { position?: number }) => (a.position ?? Infinity) - (b.position ?? Infinity) || 0;
 
+/** Avisa a las demás pestañas de que algo ha cambiado. Falta en navegadores antiguos: entonces solo se ve al recargar. */
+const otherTabs = typeof BroadcastChannel === "function" ? new BroadcastChannel("mudae:data") : null;
+
+/** `handler` se llama cuando otra pestaña guarda un cambio (nunca por los de esta). */
+export function onOtherTabChange(handler: () => void): void {
+    if (otherTabs) otherTabs.onmessage = handler;
+}
+
 /**
  * Abre una transacción sobre las dos tablas, ejecuta `work` y espera a que termine.
  * Si `work` lanza (también dentro de `guard`), se deshace entera y la promesa falla con ese mismo error.
@@ -25,7 +33,10 @@ async function run<T>(
                 transaction.abort();
             }
         };
-        transaction.oncomplete = () => resolve(result!());
+        transaction.oncomplete = () => {
+            if (mode === "readwrite") otherTabs?.postMessage(null);
+            resolve(result!());
+        };
         transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("Transacción cancelada"));
         guard(() => {
             result = work({ items: transaction.objectStore(ITEMS), collections: transaction.objectStore(COLLECTIONS) }, guard);

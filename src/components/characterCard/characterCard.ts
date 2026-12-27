@@ -1,5 +1,6 @@
 import Character from "../../domain/character.js";
 import { t } from "../../i18n/index.js";
+import { imageFallback } from "../../lib/imageFallback.js";
 import "./characterCard.css";
 
 export class CharacterCard {
@@ -40,6 +41,7 @@ export class CharacterCard {
         img.loading = 'lazy' // antes que src: si no, la descarga empieza ya
         img.className = 'char-img'
         img.alt = name
+        img.addEventListener('error', imageFallback)
         img.src = imgUrl
 
         const info = document.createElement('div')
@@ -47,11 +49,12 @@ export class CharacterCard {
         const title = document.createElement('h3')
         title.className = 'char-name'
         title.textContent = name
+        title.title = name // la card corta los nombres largos
         const meta = document.createElement('p')
         meta.className = 'char-meta'
         const value = document.createElement('span')
         value.className = 'char-kakera-value'
-        value.textContent = String(kakera)
+        value.textContent = kakera.toLocaleString()
         const icon = document.createElement('img')
         icon.src = '/assets/kakera.webp'
         icon.alt = 'Kakera'
