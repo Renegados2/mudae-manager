@@ -1,8 +1,10 @@
 .sort-command-btn {
   appearance: none;
   border: 0;
+  flex-shrink: 0;
   margin-left: auto;
   padding: 10px 16px;
+  white-space: nowrap;
   border-radius: 3px;
   color: #fff;
   background: var(--accent);

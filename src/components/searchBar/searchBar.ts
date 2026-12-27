@@ -8,7 +8,7 @@ import "./searchBar.css";
 
 /**
  * Barra de búsqueda del dashboard. Filtra en vivo las cards del contenedor (sin repintar): se queda con las que
- * contienen lo escrito (letras seguidas) en su `data-search`. `Ctrl+K` / `⌘K` (o `/`) la enfoca desde cualquier punto de la página;
+ * contienen lo escrito (letras seguidas) en su `data-search`. `/` la enfoca desde cualquier punto de la página;
  * `Enter` o `↓` saltan a la primera card visible.
  * - Vale tanto para el dashboard global como para un canal; al cambiar de vista (hashchange) se vacía.
  * - Se vuelve a aplicar sola cuando el contenedor se repinta o se reordena.
@@ -39,10 +39,9 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     input.spellcheck = false;
     input.setAttribute('aria-label', t.search.label);
 
-    const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
     const hint = document.createElement('kbd');
     hint.className = 'search-hint';
-    hint.textContent = isMac ? '⌘K' : 'Ctrl K';
+    hint.textContent = '/';
     hint.setAttribute('aria-hidden', 'true');
 
     const clear = document.createElement('button');
@@ -105,11 +104,10 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     clear.addEventListener('click', () => { reset(); input.focus(); });
 
     document.addEventListener('keydown', (e) => {
-        const ctrlK = e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
         const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey
             && !isTypingTarget(e.target) && !document.querySelector('dialog[open]');
-        if (!ctrlK && !slash) return;
-        e.preventDefault(); // evita la barra de Ctrl+K del navegador y que "/" se escriba en el campo
+        if (!slash) return;
+        e.preventDefault(); // evita que "/" se escriba en el campo
         input.focus();
         input.select();
     });
