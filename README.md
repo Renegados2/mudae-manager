@@ -40,14 +40,11 @@ flowchart LR
 Desde la raíz del proyecto:
 
 ```powershell
-# 1. Compilar TypeScript a dist/
-npx -y -p typescript tsc
-
-# 2. Levantar un servidor local
-npx -y serve .
+npm install    # la primera vez
+npm run dev
 ```
 
-Abre la URL que muestre el servidor (normalmente `http://localhost:3000`):
+Abre `http://localhost:3000`:
 
 | Página | URL | Descripción |
 | --- | --- | --- |
@@ -55,7 +52,7 @@ Abre la URL que muestre el servidor (normalmente `http://localhost:3000`):
 | Importar | `/import.html` | Pegar el resultado de `$mmiks` |
 
 > [!IMPORTANT]
-> Hay que usar un servidor local: la app usa módulos ES y `file://` no los carga. Además, `dist/` es lo que ejecuta el navegador, así que compila antes de abrir la app.
+> Hay que usar el servidor: la app usa módulos ES y `file://` no los carga.
 
 ## 📥 Importar tus personajes
 
@@ -133,7 +130,7 @@ $sm Personaje 1 $ Personaje 2 $ Personaje 3 $ Personaje 4 $ Personaje 5
 ```
 
 - Un nombre tan largo que no cabe ni solo en un comando se omite y el diálogo avisa.
-- El separador (`" $ "`) y el límite están en `utils/sortCommand.ts`.
+- El separador (`$`, sin espacios) y el límite están en `src/domain/sortCommand.ts`.
 
 ## ⌨️ Atajos
 
@@ -176,67 +173,52 @@ Los cambios (agarrada, posición, resultados de la búsqueda, movimientos) se an
 ## 💡 Recomendaciones
 
 > [!WARNING]
-> **Usa siempre la misma URL.** IndexedDB guarda los datos por origen (dominio + puerto): si abres la app en otro puerto, por ejemplo porque `serve` usa otro cuando el 3000 está ocupado, verás la colección vacía. Borrar los datos del sitio en el navegador también la elimina, y de momento no hay exportación de copias de seguridad.
+> **Usa siempre la misma URL.** IndexedDB guarda los datos por origen (dominio + puerto): si abres la app en otro puerto verás la colección vacía. Borrar los datos del sitio en el navegador también la elimina, y de momento no hay exportación de copias de seguridad.
 
 > [!TIP]
-> En `env.ts`, `debug` está en `false`. Ponlo en `true` si quieres ver en la consola los logs de la importación y de la base de datos.
+> En `src/env.ts`, `debug` está en `false`. Ponlo en `true` si quieres ver en la consola los logs de la importación y de la base de datos.
 
 ## 🛠️ Desarrollo
 
-Para recompilar automáticamente al guardar:
+`npm run dev` recarga la página al guardar. El puerto es siempre el 3000; si está ocupado, da un error en vez de usar otro.
 
-```powershell
-npx -y -p typescript tsc --watch
-```
+| Comando | Qué hace |
+| --- | --- |
+| `npm run typecheck` | Comprueba los tipos |
+| `npm test` | Ejecuta los tests |
+| `npm run build` | Comprueba los tipos y genera `dist/` |
+| `npm run preview` | Sirve `dist/` en local |
 
-En otra terminal, mantén el servidor levantado con `npx -y serve .`. Si tienes TypeScript instalado globalmente, puedes usar `tsc` y `tsc --watch` directamente.
+### Tests
 
-Comprobar tipos sin generar archivos (añade `--noUnusedLocals` para detectar variables sin uso):
+Hay unos pocos tests, solo para la lógica que falla en silencio o corrompe datos (orden y posiciones, mover entre categorías, decisiones de destino del arrastre, auto-scroll). Usan Vitest, jsdom y fake-indexeddb. GitHub los ejecuta con cada subida.
 
-```powershell
-npx -y -p typescript tsc --noEmit
-```
+### Publicar
 
-### Tests (temporales)
-
-Hay unos pocos tests, solo para la lógica que falla en silencio o corrompe datos (orden y posiciones, mover entre categorías, decisiones de destino del arrastre, auto-scroll). Usan jsdom y fake-indexeddb, importan desde `dist/` (compila antes) y viven aparte en `tests/`: la app no depende de ellos.
-
-```powershell
-npx tsc
-cd tests
-npm install          # la primera vez
-npm test             # todos
-npm run test:move-position   # o una carpeta: drag-engine, live-reorder, drop-targets, auto-scroll, move-position
-```
+Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 
 ## 🧱 Estructura del proyecto
 
 ```text
 .
-├── components/
-│   ├── characterCard/       # Tarjeta de personaje
-│   ├── groupCard/           # Tarjeta de categoría (portada en mosaico)
-│   ├── cardMenu/            # Menú ⋯ de la tarjeta: mover arriba, a una posición, abajo (tecla .)
-│   ├── toast/               # Aviso breve (resumen de la importación)
-│   ├── sidebarChannels/     # Categorías como canales en la barra lateral
-│   ├── searchBar/           # Barra de búsqueda (Ctrl+K o /)
-│   ├── categoryPicker/      # Selector filtrable de categoría (tecla M)
-│   ├── shortcutsHelp/       # Chuleta de atajos (tecla ?)
-│   └── sortCommandDialog/   # Botón y diálogo de Sort command
-├── database/                # Conexión, esquema y DAO de IndexedDB
-├── models/                  # Tipos e interfaces (Character, Group, DashboardItem)
-├── scripts/                 # Puntos de entrada: script.ts (dashboard) e import.ts
-├── styles/                  # base.css, index.css, import.css (incluye el layout común), keyboard.css (foco y modo agarrar), drag.css (arrastre) y gridStates.css (esqueletos y colección vacía)
-├── utils/                   # dragSort (arrastre), dropZone (decisión de destino), flip (animación), autoScroll, gridKeyboard, gridCards,
-│                            # renderer, parsers, stats, announce, moveCharacter, sortCommand, search, channels, styleImport
-├── tests/                   # Tests temporales (jsdom + fake-indexeddb), con su propio package.json
-├── assets/                  # Imágenes estáticas
-├── env.ts                   # Configuración de la base de datos y modo debug
 ├── index.html               # Dashboard
 ├── import.html              # Página de importación
+├── public/                  # Archivos que se copian tal cual (favicon, imagen del kakera)
+├── src/
+│   ├── pages/               # Puntos de entrada: dashboard.ts e import.ts
+│   ├── app/                 # channels (rutas y avisos de cambios) y moveCharacter
+│   ├── domain/              # Tipos, parser, sortCommand, search y stats
+│   ├── data/                # Conexión, esquema y DAO de IndexedDB
+│   ├── grid/                # Arrastre, animación, auto-scroll, teclado y pintado de la cuadrícula
+│   ├── components/          # Una carpeta por componente, con su .ts y su .css
+│   ├── lib/                 # announce (aria-live) y keys
+│   ├── styles/              # base.css, dashboard.css e import.css
+│   └── env.ts               # Configuración de la base de datos y modo debug
+├── tests/                   # Tests (Vitest)
+├── .github/workflows/ci.yml # Tests y compilación con cada subida
 ├── example.json             # Ejemplo de la estructura de datos
-├── tsconfig.json            # Configuración de TypeScript
-└── dist/                    # Salida compilada de tsc: lo que ejecuta el navegador
+├── vite.config.ts
+└── tsconfig.json
 ```
 
 ## 🧬 Modelo de datos
@@ -254,7 +236,7 @@ Los `id` y `position` se generan automáticamente al guardar. Los personajes de 
 
 ## ⚙️ Configuración
 
-En `env.ts`:
+En `src/env.ts`:
 
 - `database.name`: nombre de la base de datos en IndexedDB (`MudaeManager`).
 - `database.tables`: tablas e índices creados automáticamente.
@@ -265,14 +247,14 @@ En `env.ts`:
 <details>
 <summary><b>No se ven los personajes o la consola da errores de módulos</b></summary>
 
-Compila con `npx -y -p typescript tsc` y sirve el proyecto con `npx -y serve .` (no abras `index.html` directamente).
+Abre la app con `npm run dev` (no abras `index.html` directamente).
 
 </details>
 
 <details>
 <summary><b>Cambié el código y no se refleja</b></summary>
 
-Vuelve a compilar. Con `tsc --watch` se recompila solo, pero el navegador puede necesitar recargar.
+Comprueba que `npm run dev` sigue en marcha y recarga la página.
 
 </details>
 

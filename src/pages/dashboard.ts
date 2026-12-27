@@ -1,0 +1,234 @@
+import { DashboardIDB } from "../data/DashboardIDB.js";
+import { debug } from "../env.js";
+import Group from "../domain/group.js";
+import DashboardItem from "../domain/dashboardItem.js";
+import { renderCharacters, renderEmptyState, renderGroupCharacters, renderSkeletons } from "../grid/renderer.js";
+import { DRAG_DROP_EVENT, DropDetail, enableDragSort, ReorderHandler } from "../grid/dragSort.js";
+import { announce } from "../lib/announce.js";
+import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
+import { moveCharacter } from "../app/moveCharacter.js";
+import { currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged } from "../app/channels.js";
+import { topLevelCards, visibleCards } from "../grid/gridCards.js";
+import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
+import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
+import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountSearchBar } from "../components/searchBar/searchBar.js";
+import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
+import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
+import { showQueuedToast } from "../components/toast/toast.js";
+import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
+
+const cardContainerID = 'character-card-container'
+/** Los esqueletos solo aparecen si la lectura tarda más que esto (evita el parpadeo cuando es instantánea). */
+const SKELETON_DELAY_MS = 150
+
+const dashboardDao = new DashboardIDB();
+
+const characterCardContainer: HTMLDivElement = document.getElementById(cardContainerID) as HTMLDivElement
+const pageTitle = document.querySelector<HTMLElement>('.page-title')
+const pageSubtitle = document.querySelector<HTMLElement>('.page-subtitle')
+
+const HOME_TITLE = pageTitle?.textContent ?? 'Characters'
+const HOME_DOCUMENT_TITLE = document.title
+
+let disposeView: (() => void) | null = null
+let renderToken = 0
+let lastViewKey: number | null | undefined // id del canal pintado, null = dashboard global, undefined = aún nada
+let baseSubtitle = '' // subtítulo de la vista sin búsqueda (totales)
+
+/** Pinta el subtítulo: los totales o, con la búsqueda activa, "X of Y" según las cards visibles. */
+function updateSubtitle() {
+    if (!pageSubtitle) return
+    const query = document.querySelector<HTMLInputElement>('.search-input')?.value.trim() ?? ''
+    if (query && characterCardContainer.getAttribute('aria-busy') !== 'true') {
+        const total = topLevelCards(characterCardContainer).length
+        pageSubtitle.textContent = `${visibleCards(characterCardContainer).length.toLocaleString()} of ${total.toLocaleString()} shown`
+    } else {
+        pageSubtitle.textContent = baseSubtitle
+    }
+}
+
+/** `M` sobre un personaje: elige una categoría (o el dashboard global, si estamos en un canal) y lo mueve ahí. */
+async function moveToCategory(card: HTMLElement, fromGroupId: number | null) {
+    const id = Number(card.dataset.itemId)
+    const name = card.dataset.itemName ?? 'character'
+    const groups = (await dashboardDao.getAll()).filter((i): i is Group => i.type === "group" && i.id !== fromGroupId)
+
+    const options: PickerOption[] = groups.map(g => ({ id: g.id!, label: g.name }))
+    if (fromGroupId !== null) options.unshift({ id: null, label: 'Characters (dashboard)' })
+    if (options.length === 0) {
+        announce('There are no categories yet. Create one with the + button in the sidebar.')
+        return
+    }
+
+    const choice = await openCategoryPicker(`Move ${name} to…`, options)
+    if (!choice) return
+    await moveAndAnnounce(id, fromGroupId, choice.id, name, choice.id === null ? 'the dashboard' : choice.label)
+}
+
+/** Mueve un personaje entre dashboard y categorías, lo anuncia y repinta (tecla `M` y soltar en una categoría). */
+async function moveAndAnnounce(id: number, fromGroupId: number | null, toGroupId: number | null, name: string, targetLabel: string) {
+    try {
+        await moveCharacter(dashboardDao, id, fromGroupId, toGroupId)
+        announce(`Moved ${name} to ${targetLabel}.`)
+    } catch (err) {
+        console.error("No se pudo mover el personaje:", err)
+        announce(`Could not move ${name}.`)
+    }
+    notifyDataChanged()
+}
+
+/**
+ * Acción del menú de la card (Move to top / position… / bottom): guarda, anuncia y repinta.
+ * La card ya tiene el foco (el menú se lo devuelve al cerrarse): el repintado la vuelve a enfocar en su sitio nuevo.
+ */
+async function moveFromMenu(card: HTMLElement, position: number, total: number, reorder: ReorderHandler) {
+    const name = card.dataset.itemName ?? 'item'
+    try {
+        await reorder(Number(card.dataset.itemId), position)
+        announce(`Moved ${name} to position ${position.toLocaleString()} of ${total.toLocaleString()}.`)
+    } catch (err) {
+        console.error("No se pudo mover la card:", err)
+        announce(`Could not move ${name}.`)
+    }
+    notifyDataChanged()
+}
+
+/** Pinta el dashboard global o, si la URL es `#channel-<id>`, el canal de esa categoría. */
+async function render() {
+    const token = ++renderToken
+    disposeView?.()
+    disposeView = null
+
+    // Esqueletos: solo al cambiar de vista (o en la primera carga). En un repintado de la misma vista
+    // (reordenar, mover, borrar) se quedan las cards actuales hasta tener las nuevas, para no perder el foco ni el arrastre.
+    characterCardContainer.setAttribute('aria-busy', 'true')
+    const viewChanging = lastViewKey === undefined || lastViewKey !== currentChannelId()
+    let earlyRestoreFocus: ReturnType<typeof captureGridFocus> | null = null
+    const skeletonTimer = viewChanging
+        ? window.setTimeout(() => {
+            if (token !== renderToken) return // un render más nuevo pinta los suyos
+            earlyRestoreFocus = captureGridFocus(characterCardContainer)
+            renderSkeletons(characterCardContainer)
+        }, SKELETON_DELAY_MS)
+        : undefined
+
+    let items: DashboardItem[]
+    try {
+        items = await dashboardDao.getAll()
+    } catch (err) {
+        console.error("No se pudo leer el dashboard:", err)
+        if (token === renderToken) {
+            characterCardContainer.replaceChildren()
+            characterCardContainer.removeAttribute('aria-busy')
+        }
+        return
+    } finally {
+        window.clearTimeout(skeletonTimer)
+    }
+    if (token !== renderToken) return // llegó otro render mientras leíamos la DB
+
+    if (debug) {
+        console.log("Dashboard items:");
+        console.log(items);
+    }
+
+    const channelId = currentChannelId()
+    const group = channelId === null
+        ? undefined
+        : items.find((item): item is Group => item.type === "group" && item.id === channelId)
+
+    if (channelId !== null && !group) {
+        location.hash = '' // categoría inexistente: vuelve al dashboard global (el hashchange vuelve a pintar)
+        return
+    }
+
+    // Si el foco estaba en una card, se recupera tras repintar (el repintado la destruye).
+    // Si ya se quitaron las cards para poner esqueletos, vale lo que se capturó entonces.
+    const restoreFocus = earlyRestoreFocus ?? captureGridFocus(characterCardContainer)
+    const previousView = lastViewKey
+    lastViewKey = group ? group.id! : null
+
+    characterCardContainer.replaceChildren()
+    characterCardContainer.removeAttribute('aria-busy')
+
+    if (group) {
+        characterCardContainer.dataset.view = 'channel'
+        characterCardContainer.dataset.groupId = String(group.id)
+        if (pageTitle) pageTitle.textContent = `# ${group.name}`
+        baseSubtitle = `${formatStats(characterStats(group.characters ?? []))} · drag to reorder`
+        document.title = `# ${group.name} | Mudae Manager`
+
+        renderGroupCharacters(group, characterCardContainer, async (characterId) => {
+            // Un personaje de categoría no es un item top-level: se saca de la categoría y luego se borra.
+            await dashboardDao.removeCharacterFromGroup(characterId, group.id!)
+            await dashboardDao.delete(characterId)
+            notifyDataChanged()
+        })
+        const reorder: ReorderHandler = (id, newPosition) => dashboardDao.changePositionInGroup(group.id!, id, newPosition)
+        const disposeDrag = enableDragSort(characterCardContainer, reorder)
+        const disposeKeys = enableGridKeyboard(characterCardContainer, {
+            label: `Characters in ${group.name}`,
+            onMoveToCategory: (card) => { void moveToCategory(card, group.id!) },
+            onBack: () => { location.hash = '' },
+        })
+        const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
+            moveFromMenu(card, position, total, reorder))
+        disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu() }
+        updateSubtitle()
+        restoreFocus(previousView === group.id ? 'same' : 'first')
+    } else {
+        characterCardContainer.dataset.view = 'home'
+        delete characterCardContainer.dataset.groupId
+        if (pageTitle) pageTitle.textContent = HOME_TITLE
+        baseSubtitle = formatStats(collectionStats(items))
+        document.title = HOME_DOCUMENT_TITLE
+
+        if (items.length === 0) {
+            // Sin personajes ni categorías: mensaje con enlace a importar. No es una lista (ni se arrastra ni se navega).
+            characterCardContainer.removeAttribute('role')
+            characterCardContainer.removeAttribute('aria-label')
+            renderEmptyState(characterCardContainer)
+            updateSubtitle()
+            return
+        }
+
+        renderCharacters(items, characterCardContainer)
+        const reorder: ReorderHandler = (id, newPosition) => dashboardDao.changePosition(id, newPosition)
+        const disposeDrag = enableDragSort(characterCardContainer, reorder)
+        const disposeKeys = enableGridKeyboard(characterCardContainer, {
+            label: 'Characters and categories',
+            onMoveToCategory: (card) => { void moveToCategory(card, null) },
+        })
+        const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
+            moveFromMenu(card, position, total, reorder))
+        disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu() }
+        updateSubtitle()
+        // Al volver de un canal, el foco vuelve a su card de categoría.
+        restoreFocus(typeof previousView === 'number' ? previousView : 'same')
+    }
+}
+
+window.addEventListener('hashchange', render)
+onDataChanged(render)
+// Soltar un personaje en el centro de una card de categoría lo mete dentro (la cuadrícula no reordena).
+characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
+    const drop = (e as CustomEvent<DropDetail>).detail
+    const into = drop.intoGroupId
+    if (into === null || drop.itemType !== 'character') return
+    e.preventDefault()
+    const nameOfItem = (id: number, fallback: string) =>
+        characterCardContainer.querySelector<HTMLElement>(`[data-item-id="${id}"]`)?.dataset.itemName ?? fallback
+    void moveAndAnnounce(drop.id, drop.groupId, into, nameOfItem(drop.id, 'character'), nameOfItem(into, 'the category'))
+})
+// La búsqueda filtra sin repintar: el subtítulo pasa a "X of Y" (y vuelve a los totales al vaciarla).
+characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
+
+mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
+// La barra de búsqueda va antes que el botón: el CSS los coloca por orden.
+mountSearchBar(document.querySelector<HTMLElement>('.content-header'), characterCardContainer)
+mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), () => dashboardDao.getAll())
+
+render()
+showQueuedToast() // p. ej. el resumen que deja la página de importar
