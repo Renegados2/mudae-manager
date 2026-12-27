@@ -8,6 +8,7 @@ import { announce } from "../lib/announce.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { moveCharacter } from "../app/moveCharacter.js";
 import { currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged } from "../app/channels.js";
+import { showIntro } from "../app/intro.js";
 import { topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
 import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
@@ -128,6 +129,7 @@ async function render() {
         window.clearTimeout(skeletonTimer)
     }
     if (token !== renderToken) return // llegó otro render mientras leíamos la DB
+    showIntro(items.length === 0)
 
     if (debug) {
         console.log("Dashboard items:");

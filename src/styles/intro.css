@@ -1,0 +1,147 @@
+/* Presentación de la portada: se ve mientras no hay colección (`data-has-collection`, ver app/intro.ts). */
+html[data-has-collection] .intro,
+html:not([data-has-collection]) .content-header,
+html:not([data-has-collection]) .card-grid {
+  display: none;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: 1040px;
+  margin: 24px auto;
+}
+
+.intro h1,
+.intro h2,
+.intro h3,
+.intro p {
+  margin: 0;
+}
+
+.intro h1 {
+  max-width: 18ch;
+  color: var(--text);
+  font-size: clamp(30px, 5vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.intro h2 {
+  margin-bottom: 20px;
+  color: var(--text);
+  font-size: 22px;
+}
+
+.intro h3 {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.intro code {
+  padding: 1px 5px;
+  background: var(--bg-elev);
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.intro-lead {
+  max-width: 60ch;
+  margin-top: 16px !important;
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 24px 0 14px !important;
+}
+
+.intro .text-link,
+.intro li a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.intro .text-link:hover,
+.intro li a:hover {
+  color: var(--text);
+}
+
+.intro-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.intro-shot {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--bg-elev);
+  border-radius: var(--radius);
+}
+
+.intro-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.intro-steps li {
+  counter-increment: step;
+  line-height: 1.55;
+}
+
+.intro-steps h3::before {
+  content: counter(step) ". ";
+  color: var(--kakera);
+}
+
+.intro-features {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 40px;
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.55;
+}
+
+.intro-features li::marker {
+  color: var(--kakera);
+}
+
+@media (max-width: 720px) {
+  .intro {
+    gap: 36px;
+    margin: 8px 0 24px;
+  }
+
+  .intro-lead {
+    font-size: 16px;
+  }
+
+  .intro-steps,
+  .intro-features {
+    grid-template-columns: 1fr;
+  }
+
+  .intro-steps {
+    gap: 24px;
+  }
+
+  .intro-shot {
+    max-width: 390px;
+    margin: 0 auto;
+  }
+}

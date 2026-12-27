@@ -1,3 +1,4 @@
+import { showIntro } from "../app/intro.js";
 import { DashboardIDB } from "../data/DashboardIDB.js";
 import { debug } from "../env.js";
 import Character from "../domain/character.js";
@@ -116,6 +117,7 @@ async function importButtonClick() {
         const dashboardDao = new DashboardIDB()
         const added = await dashboardDao.saveBulk(dashboardItems)
 
+        showIntro(false)
         const summary = summarize(added, characters.length)
         // Se guarda ya para el aviso del dashboard: así llega aunque el usuario se vaya antes de la redirección.
         queueToast(added > 0 ? t.import.complete(summary) : `${summary}.`)

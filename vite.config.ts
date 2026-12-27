@@ -1,8 +1,29 @@
 import { defineConfig } from "vitest/config";
 import { sidebarHtml } from "./src/components/sidebar/sidebar.js";
 import { en } from "./src/i18n/en.js";
+import { enPages } from "./src/i18n/enPages.js";
 
-/** Rellena los `{{clave}}` de los HTML: la barra lateral compartida y los textos de `en.html`. */
+const texts: Record<string, string> = { ...en.html, ...enPages };
+
+/** Etiquetas para la tarjeta que sale al compartir el enlace. Reutilizan el título, la descripción y la dirección de la página. */
+function openGraph(html: string): string {
+    const [title, description, url] = [/<title>(.*?)<\/title>/, /name="description" content="(.*?)"/, /rel="canonical" href="(.*?)"/]
+        .map((pattern) => html.match(pattern)?.[1]);
+    if (!title || !description || !url) return ""; // 404: no se comparte
+    const image = new URL("/assets/og.png", url).href;
+    return `<meta property="og:type" content="website">
+    <meta property="og:site_name" content="Mudae Manager">
+    <meta property="og:title" content="${title}">
+    <meta property="og:description" content="${description}">
+    <meta property="og:url" content="${url}">
+    <meta property="og:image" content="${image}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+`;
+}
+
+/** Rellena los `{{clave}}` de los HTML: la barra lateral compartida y los textos de `en.html` y `enPages`; añade Open Graph. */
 const htmlTexts = {
     name: "html-texts",
     transformIndexHtml: {
@@ -10,10 +31,11 @@ const htmlTexts = {
         handler(html: string, { path }: { path: string }) {
             const current = path === "/index.html" ? "/" : path.replace(/\.html$/, "");
             const sidebar = sidebarHtml.replace(`class="nav-item" href="${current}"`, `class="nav-item is-active" href="${current}"`);
-            return html.replace("{{sidebar}}", () => sidebar).replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
-                if (!(key in en.html)) throw new Error(`Falta el texto "${key}" en src/i18n/en.ts`);
-                return en.html[key as keyof typeof en.html];
+            const filled = html.replace("{{sidebar}}", () => sidebar).replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+                if (!(key in texts)) throw new Error(`Falta el texto "${key}" en src/i18n/`);
+                return texts[key];
             });
+            return filled.replace("</head>", () => `    ${openGraph(filled)}</head>`);
         },
     },
 };
@@ -25,7 +47,7 @@ export default defineConfig({
     server: { port: 3000, strictPort: true },
     preview: { port: 3000, strictPort: true },
     build: {
-        rollupOptions: { input: ["index.html", "import.html", "404.html"] },
+        rollupOptions: { input: ["index.html", "import.html", "404.html", "guides/export-mudae-list.html", "guides/sort-mudae-harem.html"] },
     },
     test: {
         include: ["tests/**/*.test.mjs"],

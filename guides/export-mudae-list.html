@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/src/styles/base.css">
+    <link rel="stylesheet" href="/src/styles/layout.css">
+    <link rel="stylesheet" href="/src/styles/guide.css">
+    <title>{{exportTitle}}</title>
+    <meta name="description" content="{{exportDescription}}">
+    <link rel="canonical" href="https://mudae.renega2.com/guides/export-mudae-list">
+</head>
+
+<body>
+    <div class="app-shell">
+        {{sidebar}}
+        <div class="main-pane">
+            <main class="page-content">
+                <article class="guide">
+                    <h1>{{exportHeading}}</h1>
+                    <p class="guide-lead">{{exportLead}}</p>
+                    <h2>{{exportMeaningHeading}}</h2>
+                    <p>{{exportMeaning}}</p>
+                    <dl>
+                        <dt><code>i</code></dt>
+                        <dd>{{exportFlagI}}</dd>
+                        <dt><code>k</code></dt>
+                        <dd>{{exportFlagK}}</dd>
+                        <dt><code>s</code></dt>
+                        <dd>{{exportFlagS}}</dd>
+                    </dl>
+                    <h2>{{exportStepsHeading}}</h2>
+                    <ol>
+                        <li>{{exportStep1}}</li>
+                        <li>{{exportStep2}}</li>
+                        <li>{{exportStep3}}</li>
+                        <li>{{exportStep4}}</li>
+                        <li>{{exportStep5}}</li>
+                    </ol>
+                    <h2>{{exportFormatHeading}}</h2>
+                    <p>{{exportFormat}}</p>
+                    <pre><code>Rem 812 ka - https://mudae.net/uploads/…
+Emilia 640 ka - https://mudae.net/uploads/…</code></pre>
+                    <p>{{exportFormatNote}}</p>
+                    <h2>{{exportProblemsHeading}}</h2>
+                    <h3>{{exportProblem1}}</h3>
+                    <p>{{exportProblem1Text}}</p>
+                    <h3>{{exportProblem2}}</h3>
+                    <p>{{exportProblem2Text}}</p>
+                    <h3>{{exportProblem3}}</h3>
+                    <p>{{exportProblem3Text}}</p>
+                    <footer class="guide-footer">
+                        <a class="btn-primary" href="/import">{{guideImport}}</a>
+                        <p>{{guideRelatedLabel}}: <a href="/guides/sort-mudae-harem">{{sortHeading}}</a></p>
+                    </footer>
+                </article>
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -8,9 +8,15 @@
     <link rel="stylesheet" href="/src/styles/base.css">
     <link rel="stylesheet" href="/src/styles/layout.css">
     <link rel="stylesheet" href="/src/styles/dashboard.css">
+    <link rel="stylesheet" href="/src/styles/intro.css">
     <title>{{homeTitle}}</title>
     <meta name="description" content="{{homeDescription}}">
     <link rel="canonical" href="https://mudae.renega2.com/">
+    <script type="application/ld+json">{ "@context": "https://schema.org", "@type": "WebSite", "name": "Mudae Manager", "url": "https://mudae.renega2.com/" }</script>
+    <script>
+        // Antes de pintar: quien ya tiene colección no llega a ver la presentación (ver src/app/intro.ts).
+        try { if (localStorage.getItem("mudae:has-collection")) document.documentElement.setAttribute("data-has-collection", ""); } catch { }
+    </script>
 </head>
 
 <body>
@@ -24,6 +30,48 @@
                 </div>
             </header>
             <main class="page-content">
+                <article class="intro">
+                    <header class="intro-hero">
+                        <h1>{{introHeading}}</h1>
+                        <p class="intro-lead">{{introLead}}</p>
+                        <p class="intro-actions">
+                            <a class="btn-primary" href="/import">{{introImport}}</a>
+                            <a class="text-link" href="/guides/export-mudae-list">{{introGuide}}</a>
+                        </p>
+                        <p class="intro-note">{{introNote}}</p>
+                    </header>
+                    <picture>
+                        <source media="(max-width: 720px)" srcset="/assets/app-mobile.webp" width="780" height="1000">
+                        <img class="intro-shot" src="/assets/app-desktop.webp" alt="{{introImageAlt}}" width="1920" height="1080">
+                    </picture>
+                    <section>
+                        <h2>{{introStepsHeading}}</h2>
+                        <ol class="intro-steps">
+                            <li>
+                                <h3>{{introStep1}}</h3>
+                                <p>{{introStep1Text}}</p>
+                            </li>
+                            <li>
+                                <h3>{{introStep2}}</h3>
+                                <p>{{introStep2Text}}</p>
+                            </li>
+                            <li>
+                                <h3>{{introStep3}}</h3>
+                                <p>{{introStep3Text}}</p>
+                            </li>
+                        </ol>
+                    </section>
+                    <section>
+                        <h2>{{introFeaturesHeading}}</h2>
+                        <ul class="intro-features">
+                            <li>{{introFeature1}}</li>
+                            <li>{{introFeature2}}</li>
+                            <li>{{introFeature3}}</li>
+                            <li>{{introFeature4}}</li>
+                        </ul>
+                    </section>
+                    <p class="intro-note">{{introDisclaimer}}</p>
+                </article>
                 <div id="character-card-container" class="card-grid" aria-busy="true"></div>
             </main>
         </div>
