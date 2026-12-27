@@ -13,9 +13,9 @@ const MAX_COVER = 4;
  */
 export class GroupCard {
     private group: Group;
-    private onDelete: (id: number) => void | Promise<void>;
+    private onDelete: (group: Group) => void;
 
-    constructor(group: Group, options: { onDelete: (id: number) => void | Promise<void> }) {
+    constructor(group: Group, options: { onDelete: (group: Group) => void }) {
         this.group = group
         this.onDelete = options.onDelete
     }
@@ -23,7 +23,6 @@ export class GroupCard {
     public render(): HTMLDivElement {
         const group = this.group
         const stats = characterStats(group.characters ?? [])
-        const count = stats.characters
         const summary = formatStats(stats)
 
         const card = document.createElement('div')
@@ -77,10 +76,7 @@ export class GroupCard {
         deleteButton.addEventListener('click', (e) => {
             e.preventDefault()
             e.stopPropagation()
-            if (group.id === undefined) return
-            // Borrar una categoría borra también los personajes que contiene.
-            if (count > 0 && !confirm(t.category.confirmDelete(group.name, count))) return
-            void this.onDelete(group.id)
+            this.onDelete(group)
         })
 
         return card

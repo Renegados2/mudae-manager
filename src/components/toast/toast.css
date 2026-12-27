@@ -81,4 +81,11 @@
     bottom: 16px;
     max-width: none;
   }
+
+  /* Con el dedo: más zona que pulsar sin que el aviso crezca. */
+  .toast-action,
+  .toast-close {
+    margin: -10px 0;
+    padding: 12px;
+  }
 }

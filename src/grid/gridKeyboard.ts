@@ -2,15 +2,13 @@
  * Navegación por teclado de la cuadrícula de cards.
  *
  * - La cuadrícula es una sola parada de tabulador (roving tabindex): Tab entra y sale, las flechas se mueven dentro.
- * - ← → ↑ ↓ Home End mueven el foco; `Supr` borra (con confirmación); `M` pide una categoría de destino;
+ * - ← → ↑ ↓ Home End mueven el foco; `Supr` borra (se puede deshacer); `M` pide una categoría de destino;
  *   `Esc` vuelve atrás (en un canal). Enter sobre una categoría la abre (lo gestiona la propia card).
  * - Reordenar con el teclado (Espacio) vive en `dragSort.ts`, que comparte la cola de guardado con el ratón.
  */
 
-import { announce } from "../lib/announce.js";
 import { FILTERED_EVENT } from "../app/channels.js";
 import { GRABBED_CLASS, isTopLevelCard, rowNeighbor, topLevelCardOf, topLevelCards, visibleCards } from "./gridCards.js";
-import { t } from "../i18n/index.js";
 import "./keyboard.css";
 
 export interface GridKeyboardOptions {
@@ -33,8 +31,10 @@ export function enableGridKeyboard(container: HTMLElement, options: GridKeyboard
         const visible = visibleCards(container);
         if (!current || !visible.includes(current)) current = visible[0] ?? null;
         for (const card of topLevelCards(container)) {
-            card.setAttribute("role", "listitem");
-            card.tabIndex = card === current ? 0 : -1;
+            const tabIndex = card === current ? "0" : "-1";
+            // Solo lo que cambia: con miles de cards, volver a escribirlo todo se nota.
+            if (card.getAttribute("role") !== "listitem") card.setAttribute("role", "listitem");
+            if (card.getAttribute("tabindex") !== tabIndex) card.setAttribute("tabindex", tabIndex);
         }
     }
 
@@ -45,27 +45,6 @@ export function enableGridKeyboard(container: HTMLElement, options: GridKeyboard
     }
 
     const cardOfEvent = (e: Event): HTMLElement | null => isTopLevelCard(container, e.target) ? e.target : null;
-
-    function deleteCard(card: HTMLElement) {
-        const name = card.dataset.itemName ?? t.card.fallbackName;
-        const isGroup = card.dataset.itemType === "group";
-        const hasCharacters = isGroup && (card.dataset.search ?? "").includes("\n");
-
-        // Una categoría con personajes ya pregunta por su cuenta al pulsar su botón.
-        if (!(isGroup && hasCharacters) && !confirm(t.card.confirmDelete(name))) return;
-
-        const visible = visibleCards(container);
-        const index = visible.indexOf(card);
-        card.querySelector<HTMLButtonElement>(".delButton")?.click();
-
-        // Los personajes desaparecen al momento: el foco pasa al vecino. Las categorías se repintan
-        // después y el foco se recupera con captureGridFocus.
-        if (!card.isConnected) {
-            announce(t.card.deleted(name));
-            const next = visible[index + 1] ?? visible[index - 1];
-            if (next && next.isConnected) focusCard(next);
-        }
-    }
 
     const onKeyDown = (e: KeyboardEvent) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -86,7 +65,8 @@ export function enableGridKeyboard(container: HTMLElement, options: GridKeyboard
             case "Delete":
             case "Backspace":
                 e.preventDefault();
-                deleteCard(card);
+                // Dejar la tecla pulsada no debe ir borrando una card tras otra.
+                if (!e.repeat) card.querySelector<HTMLButtonElement>(".delButton")?.click();
                 return;
             case "m":
             case "M":
@@ -155,7 +135,8 @@ export function captureGridFocus(container: HTMLElement): (target?: "same" | "fi
             if (target === "first") next = cards[0];
             else if (typeof target === "number") next = cards.find(c => c.dataset.itemId === String(target)) ?? cards[0];
             else next = cards.find(c => c.dataset.itemId === id) ?? cards[Math.min(Math.max(index, 0), cards.length - 1)];
-            next.focus();
+            // Si el repintado no la ha tocado, sigue enfocada.
+            if (!next.contains(document.activeElement)) next.focus();
         });
     };
 }

@@ -1,10 +1,9 @@
-import { changeItems, openCollection } from "../../app/collections.js";
-import { getAll } from "../../data/collectionStore.js";
+import { createCategory, moveToCategory } from "../../app/actions.js";
+import { openCollection, openItems } from "../../app/collections.js";
 import Group from "../../domain/group.js";
-import { channelHash, collectionHash, currentChannelId, notifyDataChanged, onDataChanged } from "../../app/channels.js";
+import { channelHash, collectionHash, currentChannelId, onDataChanged } from "../../app/channels.js";
 import { DRAG_DROP_EVENT, DRAG_END_EVENT, DRAG_MOVE_EVENT, DragDetail, DropDetail } from "../../grid/dragSort.js";
 import { containsPoint } from "../../grid/dropZone.js";
-import { createGroup, moveCharacter } from "../../domain/operations.js";
 import { t } from "../../i18n/index.js";
 import "./sidebarChannels.css";
 
@@ -84,17 +83,12 @@ export function mountChannelList(nav: HTMLElement | null): void {
         section.classList.remove('is-drag-active');
         setHovered(null);
     });
-    document.addEventListener(DRAG_DROP_EVENT, async (e) => {
+    document.addEventListener(DRAG_DROP_EVENT, (e) => {
         const d = (e as CustomEvent<DropDetail>).detail;
         const link = dropLinkAt(d);
         if (!link) return;
         e.preventDefault(); // atendido: la cuadrícula no reordena
-        try {
-            await changeItems(items => moveCharacter(items, d.id, d.groupId, targetOf(link)));
-        } catch (err) {
-            console.error("sidebarChannels: no se pudo mover el personaje:", err);
-        }
-        notifyDataChanged();
+        void moveToCategory(d.id, d.groupId, targetOf(link));
     });
 
     if (home && onIndex) {
@@ -145,7 +139,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
     async function refresh() {
         const token = ++refreshToken;
         const { current } = await openCollection();
-        const items = await getAll(current.id);
+        const items = await openItems();
         if (token !== refreshToken) return; // ya hay otra lectura más nueva
         collectionId = current.id;
         const groups = items.filter((i): i is Group => i.type === 'group');
@@ -187,11 +181,9 @@ export function mountChannelList(nav: HTMLElement | null): void {
             const name = input.value.trim();
             if (!name) return cancel();
             try {
-                const items = await changeItems(current => createGroup(current, name));
-                const group = items.find((i): i is Group => i.type === 'group' && i.name === name)!;
+                const group = await createCategory(name);
                 const hash = channelHash(group.collectionId!, group.id!);
                 cancel();
-                notifyDataChanged();
                 if (onIndex) location.hash = hash;
                 else location.href = '/' + hash;
             } catch (err) {
