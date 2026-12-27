@@ -109,7 +109,8 @@ export const en = {
     },
     undo: {
         action: "Undo",
-        restored: (name: string) => `${name} is back.`,
+        removal: "Undo removal",
+        restored: (name: string, count = 1) => `${name} ${count === 1 ? "is" : "are"} back.`,
         failed: (name: string) => `Could not bring back ${name}.`,
     },
     toast: { dismiss: "Dismiss", dismissLabel: "Dismiss notification" },
