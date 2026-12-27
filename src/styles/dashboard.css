@@ -26,3 +26,18 @@
 
 /* El arrastre de cards (cursor, hueco, fantasma) está en drag.css */
 
+
+/* El navegador se salta las tarjetas que no se ven. Va en la caja interior para no recortar la sombra ni el foco.
+   El alto es una estimación hasta que la tarjeta se ve por primera vez; luego recuerda el real. */
+.char-card,
+.group-card-shell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 420px;
+}
+
+@media (max-width: 900px) {
+  .char-card,
+  .group-card-shell {
+    contain-intrinsic-height: auto 320px;
+  }
+}

@@ -4,9 +4,9 @@ import "./characterCard.css";
 
 export class CharacterCard {
     private character: Character;
-    private onDelete: (id: number) => void | Promise<void>;
+    private onDelete: (character: Character) => void;
 
-    constructor(character: Character, options: { onDelete: (id: number) => void | Promise<void> }) {
+    constructor(character: Character, options: { onDelete: (character: Character) => void }) {
         this.character = character
         this.onDelete = options.onDelete
     }
@@ -34,11 +34,7 @@ export class CharacterCard {
         deleteButton.tabIndex = -1
         deleteButton.textContent = t.card.delete
         deleteButton.setAttribute('aria-label', t.card.deleteLabel(name))
-        deleteButton.addEventListener('click', () => {
-            if (id === undefined) return
-            void this.onDelete(id)
-            card.remove()
-        })
+        deleteButton.addEventListener('click', () => this.onDelete(this.character))
 
         const img = document.createElement('img')
         img.loading = 'lazy' // antes que src: si no, la descarga empieza ya

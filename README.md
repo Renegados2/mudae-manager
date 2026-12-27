@@ -118,7 +118,9 @@ Las categorías aparecen en la barra lateral como `# nombre`, igual que los cana
 | 4 o más | Cuadrícula 2×2 con los cuatro primeros |
 
 > [!WARNING]
-> Borrar una categoría **borra también los personajes que contiene** (pide confirmación).
+> Borrar una categoría **borra también los personajes que contiene** (pide confirmación si no está vacía).
+
+Todo borrado, de un personaje, una categoría o una colección, se puede **deshacer** durante unos segundos desde el aviso que aparece (*Undo* o `Ctrl` + `Z`). Vuelve a su sitio sin perder lo que hayas cambiado después.
 
 ## ↕️ Ordenar
 
@@ -166,6 +168,7 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 | Atajo | Dónde | Acción |
 | --- | --- | --- |
 | `Ctrl` + `K` (`⌘` + `K` en Mac) o `/` | Dashboard y canales | Enfocar la búsqueda |
+| `Ctrl` + `Z` | Con un aviso de borrado a la vista | Deshacer el borrado |
 | `?` | Cualquier página | Abrir la chuleta de atajos |
 | `Enter` o `↓` | En la búsqueda | Saltar a la primera tarjeta visible |
 | `Esc` | En la búsqueda | Borrar el texto; con la barra vacía, salir del campo |
@@ -181,7 +184,7 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 | `Enter` | Abrir una categoría |
 | `M` | Mover un personaje a una categoría (selector filtrable; dentro de un canal también ofrece volver al dashboard) |
 | `.` o la tecla de menú | Menú de mover: arriba, a una posición (número de 1 a N, `Enter` para confirmar) o abajo |
-| `Supr` / `Retroceso` | Borrar la tarjeta, con confirmación |
+| `Supr` / `Retroceso` | Borrar la tarjeta (solo pide confirmación una categoría con personajes) |
 | `Esc` | Dentro de un canal, volver al dashboard |
 
 **Reordenar con el teclado** (modo «agarrar»)
@@ -193,12 +196,12 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 | `Espacio` o `Enter` | Soltarla (se guarda una sola vez) |
 | `Esc` | Cancelar y dejarla donde estaba (salir de la tarjeta también cancela) |
 
-Los cambios (agarrada, posición, resultados de la búsqueda, movimientos) se anuncian a los lectores de pantalla mediante una región `aria-live`. No uso `Alt`+flechas porque chocan con Atrás/Adelante del navegador. El borrado con teclado pide confirmación para no perder personajes por un toque accidental.
+Los cambios (agarrada, posición, resultados de la búsqueda, movimientos) se anuncian a los lectores de pantalla mediante una región `aria-live`. No uso `Alt`+flechas porque chocan con Atrás/Adelante del navegador. Dejar pulsada la tecla de borrar solo borra una tarjeta.
 
 ## 💡 Recomendaciones
 
 > [!WARNING]
-> **Usa siempre la misma URL.** IndexedDB guarda los datos por origen (dominio + puerto): si abres la app en otro puerto verás la colección vacía. Borrar los datos del sitio en el navegador también la elimina, y de momento no hay exportación de copias de seguridad.
+> **Usa siempre la misma URL.** IndexedDB guarda los datos por origen (dominio + puerto): si abres la app en otro puerto verás la colección vacía. Borrar los datos del sitio en el navegador también la elimina: guarda antes una copia con *Backup*.
 
 > [!TIP]
 > En `src/env.ts`, `debug` está en `false`. Ponlo en `true` si quieres ver en la consola los logs de la importación y de la base de datos.
@@ -232,7 +235,7 @@ Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 ├── public/                  # Archivos que se copian tal cual (favicon, imagen del kakera)
 ├── src/
 │   ├── pages/               # Puntos de entrada: dashboard.ts e import.ts
-│   ├── app/                 # channels (rutas y avisos de cambios) y collections (la colección abierta)
+│   ├── app/                 # actions (cambios y deshacer), channels (rutas y avisos) y collections (la abierta)
 │   ├── domain/              # Tipos, operations, parser, importDiff, backup, sortCommand, search y stats
 │   ├── data/                # db (conexión y versiones) y collectionStore
 │   ├── grid/                # Arrastre, animación, auto-scroll, teclado y pintado de la cuadrícula

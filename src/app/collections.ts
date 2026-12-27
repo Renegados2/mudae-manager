@@ -1,4 +1,4 @@
-import { listCollections, update } from "../data/collectionStore.js";
+import { getAll, listCollections, update } from "../data/collectionStore.js";
 import Collection from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import { routeCollectionId } from "./channels.js";
@@ -45,6 +45,14 @@ export async function openCollection(): Promise<OpenCollection> {
     remember(current.id!);
     return { collections, current: current as OpenCollection["current"] };
 }
+
+/** Lo que hay en la colección abierta, en orden. */
+export async function openItems(): Promise<DashboardItem[]> {
+    return getAll((await openCollection()).current.id);
+}
+
+/** Todas las colecciones con su contenido, y cambiarlas por las de una copia de seguridad. */
+export { readAll as readCollections, replaceAll as replaceCollections } from "../data/collectionStore.js";
 
 /** Aplica un cambio de domain/operations.ts a la colección abierta. Devuelve cómo queda. */
 export async function changeItems(change: (items: DashboardItem[]) => DashboardItem[]): Promise<DashboardItem[]> {

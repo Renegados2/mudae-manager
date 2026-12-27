@@ -2,15 +2,14 @@ import { getAll } from "../data/collectionStore.js";
 import { debug } from "../env.js";
 import Group from "../domain/group.js";
 import DashboardItem from "../domain/dashboardItem.js";
-import { renderCharacters, renderEmptyState, renderGroupCharacters, renderSkeletons } from "../grid/renderer.js";
-import { DRAG_DROP_EVENT, DropDetail, enableDragSort, ReorderHandler } from "../grid/dragSort.js";
-import { announce } from "../lib/announce.js";
+import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer.js";
+import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
-import { changeItems, openCollection, OpenCollection } from "../app/collections.js";
-import { deleteFromGroup, deleteItem, moveCharacter, moveInGroup, moveItem } from "../domain/operations.js";
-import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
+import { chooseCategory, deleteCard, moveToCategory, moveToPosition, saveOrder } from "../app/actions.js";
+import { openCollection, OpenCollection, openItems } from "../app/collections.js";
+import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
-import { topLevelCards, visibleCards } from "../grid/gridCards.js";
+import { nameOf, topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
 import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
@@ -18,7 +17,6 @@ import { mountCollectionRail } from "../components/collectionRail/collectionRail
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
-import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { showQueuedToast } from "../components/toast/toast.js";
 import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
@@ -40,8 +38,6 @@ let lastViewKey: number | null | undefined // id del canal pintado, null = dashb
 let lastCollectionId: number | undefined // colección pintada
 let baseSubtitle = '' // subtítulo de la vista sin búsqueda (totales)
 
-const openItems = async () => getAll((await openCollection()).current.id)
-
 /** Pinta el subtítulo: los totales o, con la búsqueda activa, "X of Y" según las cards visibles. */
 function updateSubtitle() {
     if (!pageSubtitle) return
@@ -54,73 +50,30 @@ function updateSubtitle() {
     }
 }
 
-/** `M` sobre un personaje: elige una categoría (o el dashboard global, si estamos en un canal) y lo mueve ahí. */
-async function moveToCategory(card: HTMLElement, fromGroupId: number | null) {
-    const id = Number(card.dataset.itemId)
-    const name = card.dataset.itemName ?? t.card.fallbackName
-    const groups = (await openItems()).filter((i): i is Group => i.type === "group" && i.id !== fromGroupId)
-
-    const options: PickerOption[] = groups.map(g => ({ id: g.id!, label: g.name }))
-    if (fromGroupId !== null) options.unshift({ id: null, label: t.move.toCollection })
-    if (options.length === 0) {
-        announce(t.move.noCategories)
-        return
-    }
-
-    const choice = await openCategoryPicker(t.move.toCategory(name), options)
-    if (!choice) return
-    await moveAndAnnounce(id, fromGroupId, choice.id, name, choice.id === null ? t.move.collection : choice.label)
-}
-
-/** Mueve un personaje entre dashboard y categorías, lo anuncia y repinta (tecla `M` y soltar en una categoría). */
-async function moveAndAnnounce(id: number, fromGroupId: number | null, toGroupId: number | null, name: string, targetLabel: string) {
-    try {
-        await changeItems(items => moveCharacter(items, id, fromGroupId, toGroupId))
-        announce(t.move.moved(name, targetLabel))
-    } catch (err) {
-        console.error("No se pudo mover el personaje:", err)
-        announce(t.move.failed(name))
-    }
-    notifyDataChanged()
-}
-
-/**
- * Acción del menú de la card (Move to top / position… / bottom): guarda, anuncia y repinta.
- * La card ya tiene el foco (el menú se lo devuelve al cerrarse): el repintado la vuelve a enfocar en su sitio nuevo.
- */
-async function moveFromMenu(card: HTMLElement, position: number, total: number, reorder: ReorderHandler) {
-    const name = card.dataset.itemName ?? 'item'
-    try {
-        await reorder(Number(card.dataset.itemId), position)
-        announce(t.move.movedToPosition(name, position, total))
-    } catch (err) {
-        console.error("No se pudo mover la card:", err)
-        announce(t.move.failed(name))
-    }
-    notifyDataChanged()
-}
-
-/** Botón o tecla de borrar de una card: guarda y repinta (si falló, la card vuelve a aparecer). */
-async function deleteAndRepaint(change: (items: DashboardItem[]) => DashboardItem[]) {
-    try {
-        await changeItems(change)
-    } catch (err) {
-        console.error("No se pudo borrar:", err)
-    }
-    notifyDataChanged()
+/** Activa el arrastre, el teclado y el menú sobre las cards pintadas (`groupId`: la categoría abierta, o null). */
+function enableView(groupId: number | null, label: string, onBack?: () => void) {
+    const disposeDrag = enableDragSort(characterCardContainer, async (id, position) => { await saveOrder(id, groupId, position) })
+    const disposeKeys = enableGridKeyboard(characterCardContainer, {
+        label,
+        onMoveToCategory: (card) => { void chooseCategory(Number(card.dataset.itemId), nameOf(card), groupId) },
+        onBack,
+    })
+    // El menú devuelve el foco a la card al cerrarse, y el repintado se lo conserva en su sitio nuevo.
+    const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
+        moveToPosition(Number(card.dataset.itemId), groupId, position))
+    disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
 /** Pinta el dashboard global o, si la URL es `#collection-<id>/channel-<id>`, el canal de esa categoría. */
 async function render() {
     const token = ++renderToken
-    disposeView?.()
-    disposeView = null
 
     // Esqueletos: solo al cambiar de vista (o en la primera carga). En un repintado de la misma vista
-    // (reordenar, mover, borrar) se quedan las cards actuales hasta tener las nuevas, para no perder el foco ni el arrastre.
+    // (reordenar, mover, borrar) se quedan las cards actuales y solo se tocan las que cambian.
     characterCardContainer.setAttribute('aria-busy', 'true')
     const viewChanging = lastViewKey === undefined || lastViewKey !== currentChannelId()
         || (routeCollectionId() ?? lastCollectionId) !== lastCollectionId
+    if (viewChanging) disposeView?.()
     let earlyRestoreFocus: ReturnType<typeof captureGridFocus> | null = null
     const skeletonTimer = viewChanging
         ? window.setTimeout(() => {
@@ -170,7 +123,8 @@ async function render() {
     lastCollectionId = open.current.id
     lastViewKey = group ? group.id! : null
 
-    characterCardContainer.replaceChildren()
+    disposeView?.() // corta un arrastre a medias: sus cards pueden cambiar de sitio
+    if (previousView !== lastViewKey) characterCardContainer.replaceChildren()
     characterCardContainer.removeAttribute('aria-busy')
 
     if (group) {
@@ -181,20 +135,8 @@ async function render() {
         baseSubtitle = t.collection.categorySubtitle(formatStats(characterStats(group.characters ?? [])))
         document.title = t.collection.categoryTitle(group.name)
 
-        renderGroupCharacters(group, characterCardContainer, (characterId) =>
-            deleteAndRepaint(current => deleteFromGroup(current, group.id!, characterId)))
-        const reorder: ReorderHandler = async (id, newPosition) => {
-            await changeItems(current => moveInGroup(current, group.id!, id, newPosition))
-        }
-        const disposeDrag = enableDragSort(characterCardContainer, reorder)
-        const disposeKeys = enableGridKeyboard(characterCardContainer, {
-            label: t.collection.categoryListLabel(group.name),
-            onMoveToCategory: (card) => { void moveToCategory(card, group.id!) },
-            onBack: () => { location.hash = collectionHash(open.current.id) },
-        })
-        const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
-            moveFromMenu(card, position, total, reorder))
-        disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu() }
+        renderCards(group.characters ?? [], characterCardContainer, (item) => { void deleteCard(item, group.id!) })
+        enableView(group.id!, t.collection.categoryListLabel(group.name), () => { location.hash = collectionHash(open.current.id) })
         updateSubtitle()
         restoreFocus(previousView === group.id ? 'same' : 'first')
     } else {
@@ -216,18 +158,8 @@ async function render() {
             return
         }
 
-        renderCharacters(items, characterCardContainer, (id) => deleteAndRepaint(current => deleteItem(current, id)))
-        const reorder: ReorderHandler = async (id, newPosition) => {
-            await changeItems(current => moveItem(current, id, newPosition))
-        }
-        const disposeDrag = enableDragSort(characterCardContainer, reorder)
-        const disposeKeys = enableGridKeyboard(characterCardContainer, {
-            label: t.collection.listLabel,
-            onMoveToCategory: (card) => { void moveToCategory(card, null) },
-        })
-        const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
-            moveFromMenu(card, position, total, reorder))
-        disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu() }
+        renderCards(items, characterCardContainer, (item) => { void deleteCard(item, null) })
+        enableView(null, t.collection.listLabel)
         updateSubtitle()
         // Al volver de un canal, el foco vuelve a su card de categoría.
         restoreFocus(typeof previousView === 'number' ? previousView : 'same')
@@ -242,9 +174,7 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
     const into = drop.intoGroupId
     if (into === null || drop.itemType !== 'character') return
     e.preventDefault()
-    const nameOfItem = (id: number, fallback: string) =>
-        characterCardContainer.querySelector<HTMLElement>(`[data-item-id="${id}"]`)?.dataset.itemName ?? fallback
-    void moveAndAnnounce(drop.id, drop.groupId, into, nameOfItem(drop.id, 'character'), nameOfItem(into, t.category.fallbackName))
+    void moveToCategory(drop.id, drop.groupId, into)
 })
 // La búsqueda filtra sin repintar: el subtítulo pasa a "X of Y" (y vuelve a los totales al vaciarla).
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
