@@ -14,11 +14,11 @@ export function parsePosition(value: string, max: number): number | null {
 }
 
 /**
- * Menú "mover" de cada card de primer nivel: Move to top, Move to position…, Move to bottom.
+ * Menú "mover" de cada card de primer nivel: Move to top, Move to position…, Move to bottom y, en un personaje, Move to category….
  * Se abre con el botón ⋯ de la card (visible con hover o foco; en táctil siempre) o con `.` / la tecla de menú
  * cuando la card tiene el foco. La posición es la real en la colección (incluye las cards ocultas por la búsqueda).
  */
-export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () => void {
+export function enableCardMenu(container: HTMLElement, onMove: MoveHandler, onMoveToCategory: (card: HTMLElement) => void): () => void {
 
     let menu: HTMLElement | null = null;
     let menuCard: HTMLElement | null = null;
@@ -97,6 +97,9 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
             item(t.move.toPosition, total <= 1, () => askPosition(el, card)),
             item(t.move.bottom, position >= total, () => { void move(card, total); }),
         );
+        if (card.dataset.itemType === 'character') {
+            el.append(item(t.move.category, false, () => { close(true); onMoveToCategory(card); }));
+        }
 
         el.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }

@@ -1,6 +1,7 @@
 import Character from "./character.js";
 import DashboardItem from "./dashboardItem.js";
 import Group from "./group.js";
+import { characterStats } from "./stats.js";
 
 /*
  * Cambios sobre la lista ordenada de una colección. Son funciones puras: devuelven una lista nueva y no tocan la recibida.
@@ -54,37 +55,119 @@ export function moveInGroup(items: readonly DashboardItem[], groupId: number, ch
 }
 
 /**
- * Mueve un personaje entre el primer nivel (`null`) y las categorías. Al entrar en una categoría va al final;
- * al salir queda justo detrás de ella.
+ * Mueve personajes entre el primer nivel (`null`) y las categorías, conservando el orden que tenían entre ellos.
+ * Al entrar en una categoría van al final; al salir quedan justo detrás de ella.
  */
-export function moveCharacter(
-    items: readonly DashboardItem[], characterId: number, fromGroupId: number | null, toGroupId: number | null
+export function moveCharacters(
+    items: readonly DashboardItem[], ids: readonly number[], fromGroupId: number | null, toGroupId: number | null
 ): DashboardItem[] {
     if (fromGroupId === toGroupId) return [...items];
 
-    let character: Character;
-    let rest: DashboardItem[];
-    if (fromGroupId === null) {
-        const found = items[indexOfItem(items, characterId)];
-        if (found.type !== "character") throw new Error(`${characterId} no es un personaje`);
-        const { type: _type, collectionId: _collectionId, ...plain } = found;
-        character = plain;
-        rest = items.filter(i => i !== found);
-    } else {
-        const from = groupById(items, fromGroupId);
-        const found = from.characters.find(c => c.id === characterId);
-        if (!found) throw new Error(`El personaje ${characterId} no está en la categoría ${fromGroupId}`);
-        character = found;
-        rest = withCharacters(items, from, from.characters.filter(c => c !== found));
-    }
+    const wanted = new Set(ids);
+    const source: readonly (Character | DashboardItem)[] = fromGroupId === null ? items : groupById(items, fromGroupId).characters;
+    const moved = source.filter((c): c is Character | TopCharacter => wanted.has(c.id!) && !("characters" in c));
+    if (moved.length !== wanted.size) throw new Error(`Hay personajes que no están en ${fromGroupId ?? "la colección"}: ${ids}`);
+    const rest = deleteItems(items, ids, fromGroupId);
 
     if (toGroupId !== null) {
+        const plain = moved.map((c): Character => {
+            if (!("type" in c)) return c;
+            const { type: _type, collectionId: _collectionId, ...character } = c;
+            return character;
+        });
         const to = groupById(rest, toGroupId);
-        return withCharacters(rest, to, [...to.characters, character]);
+        return withCharacters(rest, to, [...to.characters, ...plain]);
     }
-    const top: TopCharacter = { ...character, type: "character" };
-    rest.splice(indexOfItem(rest, fromGroupId!) + 1, 0, top);
+    rest.splice(indexOfItem(rest, fromGroupId!) + 1, 0, ...moved.map((c): TopCharacter => ({ ...c, type: "character" })));
     return rest;
+}
+
+export function moveCharacter(
+    items: readonly DashboardItem[], characterId: number, fromGroupId: number | null, toGroupId: number | null
+): DashboardItem[] {
+    return moveCharacters(items, [characterId], fromGroupId, toGroupId);
+}
+
+/** Borra varios elementos del primer nivel (`null`) o de una categoría. Los que ya no están se ignoran. */
+export function deleteItems(items: readonly DashboardItem[], ids: readonly number[], groupId: number | null): DashboardItem[] {
+    const gone = new Set(ids);
+    if (groupId === null) return items.filter(i => !gone.has(i.id!));
+    const group = groupById(items, groupId);
+    return withCharacters(items, group, group.characters.filter(c => !gone.has(c.id!)));
+}
+
+export interface SortOptions {
+    by: "kakera" | "name";
+    descending: boolean;
+    /**
+     * Qué pasa con las categorías del primer nivel: se quedan en su puesto, se ordenan mezcladas con los personajes, o se
+     * ordenan aparte y van delante o detrás. Su kakera es la suma del de sus personajes.
+     */
+    categories: "keep" | "mixed" | "first" | "last";
+    /** Ordenar también los personajes de dentro de cada categoría. */
+    inside: boolean;
+}
+
+type Sortable = Character | DashboardItem;
+
+const nameCollator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
+const isGroup = (item: Sortable): item is Group => "characters" in item;
+
+/** Copia ordenada; los empates conservan el orden que tenían, también en descendente. */
+function sorted<T extends Sortable>(list: readonly T[], { by, descending }: SortOptions): T[] {
+    const sign = descending ? -1 : 1;
+    if (by === "name") return [...list].sort((a, b) => sign * nameCollator.compare(a.name, b.name));
+    const kakera = new Map<Sortable, number>(list.map(i => [i, characterStats(isGroup(i) ? i.characters : [i]).kakera]));
+    return [...list].sort((a, b) => sign * (kakera.get(a)! - kakera.get(b)!));
+}
+
+/** Ordena los elementos que cumplen `movable` entre los puestos que ya ocupan; los demás no se mueven. */
+function sortInPlace<T>(list: readonly T[], movable: (item: T) => boolean, sort: (items: T[]) => T[]): T[] {
+    const result = sort(list.filter(movable));
+    let next = 0;
+    return list.map(item => movable(item) ? result[next++] : item);
+}
+
+/** Ordena una vez el primer nivel (`null`) o los personajes de una categoría. */
+export function sortItems(items: readonly DashboardItem[], groupId: number | null, options: SortOptions): DashboardItem[] {
+    if (groupId !== null) {
+        const group = groupById(items, groupId);
+        return withCharacters(items, group, sorted(group.characters, options));
+    }
+    let result = [...items];
+    if (options.inside) {
+        for (const item of items) if (isGroup(item)) result = withCharacters(result, item, sorted(item.characters, options));
+    }
+    if (options.categories === "mixed") return sorted(result, options);
+    if (options.categories === "keep") return sortInPlace(result, i => !isGroup(i), list => sorted(list, options));
+    const groups = sorted(result.filter(isGroup), options);
+    const characters = sorted(result.filter(i => !isGroup(i)), options);
+    return options.categories === "first" ? [...groups, ...characters] : [...characters, ...groups];
+}
+
+/**
+ * Deshace `sortItems` sobre la colección tal como está ahora: lo que se ordenó y sigue en la vista recupera el orden que
+ * tenía en `before`. Lo añadido después no se mueve, ni las categorías si no se habían ordenado.
+ */
+export function restoreOrder(
+    current: readonly DashboardItem[], before: readonly DashboardItem[], groupId: number | null, options: SortOptions
+): DashboardItem[] {
+    const restore = <T extends Sortable>(list: readonly T[], previous: readonly Sortable[], movable: (item: T) => boolean): T[] => {
+        const rank = new Map(previous.map((item, i) => [item.id, i]));
+        return sortInPlace(list, i => rank.has(i.id) && movable(i), found => found.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!));
+    };
+    const restoreInside = (list: readonly DashboardItem[], id: number) => {
+        const group = groupById(list, id);
+        return withCharacters(list, group, restore(group.characters, groupById(before, id).characters, () => true));
+    };
+    if (groupId !== null) return restoreInside(current, groupId);
+
+    let result = [...current];
+    if (options.inside) {
+        const known = new Set(before.filter(isGroup).map(g => g.id));
+        for (const item of current) if (isGroup(item) && known.has(item.id)) result = restoreInside(result, item.id!);
+    }
+    return restore(result, before, i => options.categories !== "keep" || !isGroup(i));
 }
 
 /** Borra un personaje de primer nivel o una categoría con todos sus personajes. */

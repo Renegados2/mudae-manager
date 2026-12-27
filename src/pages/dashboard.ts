@@ -5,13 +5,15 @@ import DashboardItem from "../domain/dashboardItem.js";
 import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer.js";
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
-import { chooseCategory, deleteCard, moveToCategory, moveToPosition, saveOrder, showQueuedNotice } from "../app/actions.js";
+import { mountSelection } from "../grid/selection.js";
+import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
 import { openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { takeJump } from "../app/jump.js";
 import { nameOf, topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
+import { mountAutoSortButton } from "../components/autoSort/autoSort.js";
 import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
@@ -76,14 +78,15 @@ function showJump() {
 /** Activa el arrastre, el teclado y el menú sobre las cards pintadas (`groupId`: la categoría abierta, o null). */
 function enableView(groupId: number | null, label: string, onBack?: () => void) {
     const disposeDrag = enableDragSort(characterCardContainer, async (id, position) => { await saveOrder(id, groupId, position) })
+    const pickCategory = (card: HTMLElement) => { void chooseCategory([Number(card.dataset.itemId)], nameOf(card), groupId) }
     const disposeKeys = enableGridKeyboard(characterCardContainer, {
         label,
-        onMoveToCategory: (card) => { void chooseCategory(Number(card.dataset.itemId), nameOf(card), groupId) },
+        onMoveToCategory: pickCategory,
         onBack,
     })
     // El menú devuelve el foco a la card al cerrarse, y el repintado se lo conserva en su sitio nuevo.
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
-        moveToPosition(Number(card.dataset.itemId), groupId, position))
+        moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory)
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
@@ -199,7 +202,7 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
     const into = drop.intoGroupId
     if (into === null || drop.itemType !== 'character') return
     e.preventDefault()
-    void moveToCategory(drop.id, drop.groupId, into)
+    void moveToCategory([drop.id], drop.groupId, into)
 })
 // La búsqueda filtra sin repintar: el subtítulo pasa a "X of Y" (y vuelve a los totales al vaciarla).
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
@@ -208,8 +211,14 @@ mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
-// La barra de búsqueda va antes que el botón: el CSS los coloca por orden.
+// La barra de búsqueda va antes que los botones: el CSS los coloca por orden.
 mountSearchBar(document.querySelector<HTMLElement>('.content-header'), characterCardContainer)
+const paintedGroupId = () => characterCardContainer.dataset.groupId ? Number(characterCardContainer.dataset.groupId) : null
+mountSelection(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, {
+    onMove: (ids) => chooseCategory(ids, t.characters(ids.length), paintedGroupId()),
+    onDelete: (ids) => deleteCharacters(ids, paintedGroupId()),
+})
+mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))
 mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 

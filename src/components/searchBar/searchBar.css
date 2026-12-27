@@ -16,11 +16,6 @@
   width: min(360px, 50vw);
 }
 
-/* El botón de ordenar va justo detrás: ya no necesita empujar con margin-left:auto */
-.content-header .search-bar + .sort-command-btn {
-  margin-left: 12px;
-}
-
 .search-icon {
   width: 16px;
   height: 16px;
@@ -98,7 +93,8 @@
   border-radius: var(--radius);
 }
 
-@media (max-width: 720px) {
+/* Sin sitio para una sola fila: título y Sort command arriba, lo demás debajo */
+@media (max-width: 1100px) {
   .content-header {
     flex-wrap: wrap;
     gap: 8px;
@@ -107,12 +103,20 @@
   .search-bar,
   .search-bar:focus-within {
     order: 3;
-    flex: 1 1 100%;
+    flex: 1 1 80px;
     width: auto;
+    min-width: 0;
     margin-left: 0;
   }
 
-  .content-header .search-bar + .sort-command-btn {
-    margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .search-hint {
+    display: none;
+  }
+
+  .search-input {
+    padding-inline: 6px 4px;
   }
 }

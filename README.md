@@ -24,6 +24,8 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 - 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
 - ↕️ **Ordenar** arrastrando las tarjetas con el ratón o con el dedo (las demás se apartan en vivo para enseñarte dónde caerá), o con el menú `⋯` de cada tarjeta (arriba, a una posición, abajo).
 - 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
+- ✅ **Seleccionar varios** personajes para moverlos o borrarlos de una vez.
+- 🔢 **Ordenar automáticamente** por kakera o por nombre, y deshacerlo si no convence.
 - 🔎 **Saltar** a cualquier personaje o categoría con `Ctrl+K`, y **filtrar** las tarjetas en vivo con `/`.
 - ⌨️ **Usarlo todo con el teclado**: moverte entre tarjetas, reordenar, mover personajes a una categoría y borrar (pulsa `?` para ver la chuleta).
 - 🧮 **Generar el comando `$sm`** con tu orden, ya troceado en mensajes de como máximo 2000 caracteres.
@@ -128,8 +130,18 @@ Todo borrado, de un personaje, una categoría o una colección, se puede **desha
 - Mientras arrastras, la tarjeta deja un **hueco** con borde discontinuo y las demás se apartan con una animación suave: lo que ves es el orden final. Suelta para guardarlo; `Esc` o soltar fuera de la cuadrícula la devuelve a su sitio sin guardar nada.
 - Cerca del borde superior o inferior de la ventana la página hace **scroll sola**, más rápido cuanto más cerca.
 - Sobre una **categoría**: el 40 % central de su tarjeta mete el personaje dentro (tras un instante, para que pasar por encima no lo active); los bordes reordenan. Una categoría no entra en otra.
-- **Sin arrastrar:** el botón `⋯` de la tarjeta (o la tecla `.`) abre *Move to top*, *Move to position…* y *Move to bottom*. La posición es la de la colección completa aunque la búsqueda esté filtrando.
+- **Sin arrastrar:** el botón `⋯` de la tarjeta (o la tecla `.`) abre *Move to top*, *Move to position…*, *Move to bottom* y, en un personaje, *Move to category…*. La posición es la de la colección completa aunque la búsqueda esté filtrando.
+- **Automático:** *Sort by…* ordena una vez la vista abierta por kakera o por nombre, en ascendente o descendente. Tú eliges si las categorías se quedan en su puesto, se ordenan con los personajes (por su kakera total o su nombre) o van al principio o al final, y si se ordena también dentro de ellas. Sustituye tu orden manual, pero *Undo* lo recupera mientras se ve el aviso.
 - Con `prefers-reduced-motion` no hay animaciones: solo el cambio de orden.
+
+## ✅ Seleccionar varios
+
+*Select* (o la tecla `S`) activa el modo selección: pulsa las tarjetas que quieras y usa la barra de abajo para moverlas a una categoría o borrarlas.
+
+- La selección se conserva al buscar: puedes buscar, marcar, buscar otra cosa y seguir marcando. La barra avisa si hay elegidos que la búsqueda oculta.
+- *Select all* marca los que se ven. `Mayús` + clic marca todos los que hay entre dos.
+- Borrar varios pide confirmación y se puede deshacer. Las categorías no se seleccionan.
+- Mientras dura el modo no se arrastra. Se sale con *Done*, con `Esc` o al cambiar de vista.
 
 ## 🔎 Búsqueda
 
@@ -171,7 +183,7 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 | --- | --- | --- |
 | `Ctrl` + `K` (`⌘` + `K` en Mac) | Dashboard, canales e importar | Abrir (o cerrar) el buscador rápido |
 | `/` | Dashboard y canales | Enfocar la barra que filtra las tarjetas |
-| `Ctrl` + `Z` | Con un aviso de borrado a la vista | Deshacer el borrado |
+| `Ctrl` + `Z` | Con un aviso de borrado o de orden a la vista | Deshacerlo |
 | `?` | Cualquier página | Abrir la chuleta de atajos |
 | `Enter` o `↓` | En la búsqueda | Saltar a la primera tarjeta visible |
 | `Esc` | En la búsqueda | Borrar el texto; con la barra vacía, salir del campo |
@@ -186,9 +198,19 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 | `Inicio` / `Fin` | Primera / última tarjeta |
 | `Enter` | Abrir una categoría |
 | `M` | Mover un personaje a una categoría (selector filtrable; dentro de un canal también ofrece volver al dashboard) |
-| `.` o la tecla de menú | Menú de mover: arriba, a una posición (número de 1 a N, `Enter` para confirmar) o abajo |
+| `.` o la tecla de menú | Menú de mover: arriba, a una posición (número de 1 a N, `Enter` para confirmar), abajo o a una categoría |
 | `Supr` / `Retroceso` | Borrar la tarjeta (solo pide confirmación una categoría con personajes) |
 | `Esc` | Dentro de un canal, volver al dashboard |
+
+**Seleccionar varios**
+
+| Atajo | Acción |
+| --- | --- |
+| `S` | Empezar a seleccionar |
+| `Espacio` o `Enter` | Marcar o desmarcar el personaje enfocado (con `Mayús`, todos los que hay entre medias) |
+| `Ctrl` + `A` | Seleccionar todos los que se ven |
+| `M` / `Supr` | Mover / borrar los seleccionados |
+| `Esc` | Dejar de seleccionar |
 
 **Reordenar con el teclado** (modo «agarrar»)
 

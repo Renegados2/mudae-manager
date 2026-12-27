@@ -41,7 +41,7 @@
 }
 
 /* Sin sitio para el texto queda el icono, con el mismo tamaño para el dedo. */
-@media (max-width: 1200px) {
+@media (max-width: 1400px) {
   .finder-btn {
     justify-content: center;
     width: 40px;
@@ -108,17 +108,15 @@
   font-size: 13px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1100px) {
   /* En la misma fila que la búsqueda, a su derecha */
-  .content-header .search-bar {
-    flex-basis: calc(100% - 48px);
-  }
-
   .sort-command-btn + .finder-btn {
     order: 3;
     margin-left: 0;
   }
+}
 
+@media (max-width: 720px) {
   .quick-finder {
     margin-top: 12px;
   }
