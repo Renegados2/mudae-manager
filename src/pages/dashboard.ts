@@ -6,7 +6,7 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
+import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
 import { followOutsideChanges, openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
@@ -94,7 +94,8 @@ function enableView(groupId: number | null, label: string, onBack?: () => void) 
     })
     // El menú devuelve el foco a la card al cerrarse, y el repintado se lo conserva en su sitio nuevo.
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
-        moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory)
+        moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory,
+        (card, name) => renameCategory(Number(card.dataset.itemId), name))
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 

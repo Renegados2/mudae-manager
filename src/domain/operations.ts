@@ -187,6 +187,14 @@ export function createGroup(items: readonly DashboardItem[], name: string): Dash
     return existing ? [...items] : [...items, { type: "group", name, characters: [] }];
 }
 
+/** Cambia el nombre de una categoría. Falla si otra categoría o un personaje suelto ya se llama así. */
+export function renameGroup(items: readonly DashboardItem[], groupId: number, name: string): DashboardItem[] {
+    const group = groupById(items, groupId);
+    if (group.name === name) return [...items];
+    if (items.some(i => i.name === name)) throw new Error(`Ya existe un elemento llamado '${name}'`);
+    return items.map(i => i === group ? { ...group, name } : i);
+}
+
 /** Añade al final los personajes que aún no están, ni sueltos ni dentro de una categoría. */
 export function addCharacters(items: readonly DashboardItem[], characters: readonly Character[]): DashboardItem[] {
     const names = new Set(characterNames(items));

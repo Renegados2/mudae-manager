@@ -5,8 +5,8 @@ import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, restoreOrder, restoreRemoved,
-    sortItems, SortOptions,
+    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreOrder,
+    restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
@@ -250,6 +250,13 @@ export async function createCategory(name: string): Promise<Group> {
     const items = await changeItems(current => createGroup(current, name));
     notifyDataChanged();
     return items.find((i): i is Group => i.type === "group" && i.name === name)!;
+}
+
+/** Cambia el nombre de una categoría. Falla si ese nombre ya está en uso en la colección. */
+export async function renameCategory(id: number, name: string): Promise<void> {
+    await changeItems(current => renameGroup(current, id, name));
+    announce(t.category.renamed(name));
+    notifyDataChanged();
 }
 
 /** Crea o guarda una colección. Devuelve su id; abrirla o repintar es cosa de quien llama. */
