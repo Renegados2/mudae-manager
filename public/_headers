@@ -1,0 +1,6 @@
+# Las copias en pages.dev no deben competir en Google con mudae.renega2.com
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+/static/*
+  Cache-Control: public, max-age=31556952, immutable

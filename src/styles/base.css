@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap');
+/* La fuente se publica con la web: pedirla a Google retrasaba casi un segundo el primer pintado en móvil. */
+@import '@fontsource-variable/noto-sans';
 
 /* En una capa: los estilos de los componentes ganan siempre, sea cual sea el orden en que Vite cargue los archivos. */
 @layer base {
@@ -31,7 +32,7 @@
   --radius: 8px;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --font-body: 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: 'gg sans', 'Noto Sans Variable', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --transition: 170ms ease;
 }
 

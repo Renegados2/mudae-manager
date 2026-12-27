@@ -36,6 +36,8 @@ export const sidebarHtml = `<aside class="sidebar">
         </a>
     </nav>
     <div class="sidebar-footer">
+        <a class="sidebar-guide" href="/guides/export-mudae-list">{{guideExportLink}}</a>
+        <a class="sidebar-guide" href="/guides/sort-mudae-harem">{{guideSortLink}}</a>
         <p class="sidebar-hint">{{storage}}</p>
     </div>
 </aside>`;

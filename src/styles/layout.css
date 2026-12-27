@@ -161,6 +161,19 @@
   font-size: 12px;
 }
 
+.sidebar-guide {
+  display: block;
+  width: fit-content;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sidebar-guide:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .main-pane {
   min-width: 0;
   display: flex;
@@ -269,6 +282,12 @@
 
   .nav-item {
     min-height: 44px;
+  }
+
+  .sidebar-guide {
+    margin-bottom: 0;
+    padding: 13px 0;
+    font-size: 13px;
   }
 
   .menu-btn {
