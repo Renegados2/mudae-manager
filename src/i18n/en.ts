@@ -13,7 +13,7 @@ export const en = {
         homeHeading: "Mudae collection",
         importHeading: "Import your Mudae characters",
         importSubtitle: "Paste your <code>$mmiks</code> output to add characters.",
-        importPanelHeading: "\n                    <div class=\"import-panel-header\">\n                        <h2 id=\"import-heading\">Add characters to your collection",
+        importPanelHeading: "Add characters to your collection",
         importTipTitle: "Before you copy the list",
         importTip: "In Discord, turn off <strong>Settings › Appearance › Show embeds and link previews</strong> so the links stay as plain text and the <code>$mmiks</code> list is easy to select and copy. Turn it back on afterwards.",
         importTipMore: "Can't find it?",

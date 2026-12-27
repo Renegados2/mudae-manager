@@ -164,7 +164,11 @@ export function mountChannelList(nav: HTMLElement | null): void {
         list.after(row);
         input.focus();
 
-        const cancel = () => row.remove();
+        // Quitar la fila le quita el foco al campo: sin soltar antes el `blur`, se borraría dos veces y fallaría.
+        const cancel = () => {
+            input.removeEventListener('blur', cancel);
+            row.remove();
+        };
 
         input.addEventListener('input', () => { input.classList.remove('is-invalid'); input.title = ''; });
         input.addEventListener('keydown', async (e) => {
@@ -176,7 +180,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
             if (!name) return cancel();
             try {
                 const id = await dao.createGroup(name);
-                row.remove();
+                cancel();
                 notifyDataChanged();
                 if (onIndex) location.hash = channelHash(id);
                 else location.href = '/' + channelHash(id);
