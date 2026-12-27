@@ -5,13 +5,13 @@ import assert from "node:assert/strict";
 import { mountChannelList } from "../../src/components/sidebarChannels/sidebarChannels.ts";
 import { DATA_CHANGED_EVENT } from "../../src/app/channels.ts";
 import { DRAG_DROP_EVENT } from "../../src/grid/dragSort.ts";
-import { clearDb, dao, seedCharacters } from "../_shared/db.mjs";
+import { clearDb, store, seedCharacters } from "../_shared/db.mjs";
 import { settle } from "../_shared/dom.mjs";
 
 test("soltar sobre «Characters» desde el dashboard no hace nada", async () => {
     await clearDb();
     await seedCharacters(["Rem", "Emilia"]);
-    await dao.createGroup("favs");
+    await store.createGroup("favs");
 
     const grid = document.createElement("div");
     grid.id = "character-card-container";
@@ -26,7 +26,7 @@ test("soltar sobre «Characters» desde el dashboard no hace nada", async () => 
     mountChannelList(nav);
     await settle();
 
-    const before = await dao.getAll();
+    const before = await store.getAll();
     let repaints = 0;
     document.addEventListener(DATA_CHANGED_EVENT, () => repaints++);
     const rem = before.find(i => i.name === "Rem");
@@ -39,5 +39,5 @@ test("soltar sobre «Characters» desde el dashboard no hace nada", async () => 
 
     assert.equal(ev.defaultPrevented, false, "la barra lateral no lo atiende: la cuadrícula decide (y fuera de ella no guarda)");
     assert.equal(repaints, 0);
-    assert.deepEqual(await dao.getAll(), before);
+    assert.deepEqual(await store.getAll(), before);
 });

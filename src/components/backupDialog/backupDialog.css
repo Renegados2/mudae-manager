@@ -1,0 +1,28 @@
+.backup-btn {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.backup-review {
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--danger-bg);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.backup-review p {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .backup-btn { width: auto; }
+}

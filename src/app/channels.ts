@@ -1,16 +1,26 @@
-/** Rutas de canal (`#channel-<id>`) y aviso de "los datos han cambiado" compartidos por la página y la barra lateral. */
+/** Rutas (`#collection-<id>` y `#collection-<id>/channel-<id>`) y aviso de "los datos han cambiado", compartidos por la página y la barra lateral. */
 
 export const DATA_CHANGED_EVENT = "mudae:data-changed";
 /** La búsqueda ha cambiado qué cards se ven (se lanza sobre el contenedor de cards). */
 export const FILTERED_EVENT = "mudae:filtered";
 
-export function channelHash(groupId: number): string {
-    return `#channel-${groupId}`;
+export function collectionHash(collectionId: number): string {
+    return `#collection-${collectionId}`;
 }
 
-/** Id de la categoría abierta según el hash de la URL, o null si estamos en el dashboard global. */
+export function channelHash(collectionId: number, groupId: number): string {
+    return `${collectionHash(collectionId)}/channel-${groupId}`;
+}
+
+/** Id de la colección que dice la URL, o null si no lo dice (vale la última abierta). */
+export function routeCollectionId(): number | null {
+    const match = /^#collection-(\d+)(?:\/|$)/.exec(location.hash);
+    return match ? Number(match[1]) : null;
+}
+
+/** Id de la categoría abierta según el hash de la URL, o null si estamos en la colección. También vale el antiguo `#channel-<id>`. */
 export function currentChannelId(): number | null {
-    const match = /^#channel-(\d+)$/.exec(location.hash);
+    const match = /^#(?:collection-\d+\/)?channel-(\d+)$/.exec(location.hash);
     return match ? Number(match[1]) : null;
 }
 

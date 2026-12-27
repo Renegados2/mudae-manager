@@ -1,9 +1,23 @@
-// helpers de base de datos de los tests (DAO real sobre fake-indexeddb)
+// helpers de base de datos de los tests (almacén real sobre fake-indexeddb)
 // Riesgo que cubre: ninguno por sí mismo; vacía la base entre tests y cuenta escrituras.
-import { getDatabase } from "../../src/data/connection.ts";
-import { DashboardIDB } from "../../src/data/DashboardIDB.ts";
+import { getDatabase } from "../../src/data/db.ts";
+import { getAll, listCollections, update } from "../../src/data/collectionStore.ts";
+import * as op from "../../src/domain/operations.ts";
 
-export const dao = new DashboardIDB();
+/** Id de la primera colección, la que crea la base de datos al abrirse. */
+export const firstCollection = async () => (await listCollections())[0].id;
+
+const change = async (fn) => update(await firstCollection(), fn);
+
+/** Operaciones del dominio aplicadas a la primera colección guardada. */
+export const store = {
+    getAll: async () => getAll(await firstCollection()),
+    add: (item) => change(items => [...items, item]),
+    moveItem: (id, pos) => change(items => op.moveItem(items, id, pos)),
+    moveInGroup: (groupId, id, pos) => change(items => op.moveInGroup(items, groupId, id, pos)),
+    moveCharacter: (id, from, to) => change(items => op.moveCharacter(items, id, from, to)),
+    createGroup: (name) => change(items => op.createGroup(items, name)),
+};
 
 /** Vacía el almacén (la conexión se comparte en todo el archivo de tests). */
 export async function clearDb() {
@@ -16,15 +30,15 @@ export async function clearDb() {
     });
 }
 
-/** Personajes con nombres dados, en ese orden (posiciones 1..N). Devuelve los items guardados. */
+/** Personajes con nombres dados, en ese orden. Devuelve los items guardados. */
 export async function seedCharacters(names) {
-    await dao.saveBulk(names.map(name => ({ name, kakera: 1, imgUrl: "x", type: "character" })));
-    return dao.getAll();
+    await change(items => op.addCharacters(items, names.map(name => ({ name, kakera: 1, imgUrl: "x" }))));
+    return store.getAll();
 }
 
 /** Nombres de primer nivel en orden de posición. */
 export async function topNames() {
-    return (await dao.getAll()).map(i => i.name);
+    return (await store.getAll()).map(i => i.name);
 }
 
 /** Cuenta las llamadas a IDBObjectStore.put mientras corre `fn`. */

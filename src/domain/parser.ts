@@ -1,97 +1,43 @@
-import { debug } from "../env.js";
 import Character from "./character.js";
 
 const CORS_PROXY = "https://images.weserv.nl/?url=";
+const SUFFIX = "&n=-1";
 
-const SUFFIX = "&n=-1"
-
-export async function parseRawInputCharacters(rawInput: String): Promise<Character[]> {
-    let characters: Character[] = []
-
-    const lines = rawInput.split('\n');
-
-    if (debug) {
-        console.log("Lines");
-        console.log(lines);
-    }
-
-    for (const line of lines) {
-        const character = parseRawLineCharacter(line)
-        if (character)
-            characters.push(character)
-
-    }
-    return characters
+export interface ParsedList {
+    /** Personajes reconocidos, cada nombre una sola vez. */
+    characters: Character[];
+    /** Líneas con texto que no son un personaje. */
+    unrecognized: string[];
 }
 
-function parseRawLineCharacter(line: string): Character | null {
-    // name 103 ka - https://mudae.net...
-
-    if (debug) console.log("---===### Parsing line: " + line + " ###===---");
-
-
-    const cleanLine = line.trim()
-
-    if (debug) {
-        console.log("cleanLine");
-        console.log(cleanLine);
+/** Lee el texto de `$mmiks`: una línea por personaje, `Nombre 1.884 ka - https://…`. */
+export function parseCharacterList(rawInput: string): ParsedList {
+    const characters = new Map<string, Character>();
+    const unrecognized: string[] = [];
+    for (const rawLine of rawInput.split("\n")) {
+        // Espacios de ancho cero que Discord puede dejar al copiar; los demás espacios especiales ya entran en \s.
+        const line = rawLine.replace(/[\u200b\u2060\ufeff]/g, "").trim();
+        // Al copiar de Discord, cada enlace puede traer debajo una línea suelta "Imgur".
+        if (line === "" || /^imgur$/i.test(line)) continue;
+        const character = parseLine(line);
+        if (!character) unrecognized.push(line);
+        else if (!characters.has(character.name)) characters.set(character.name, character);
     }
+    return { characters: [...characters.values()], unrecognized };
+}
 
-    if (!cleanLine) return null
+function parseLine(line: string): Character | null {
+    // El último guion antes del enlace es el separador: un nombre puede llevar " - " dentro.
+    const parts = /^(.+)\s-\s+https?:\/\/(\S+)$/i.exec(line);
+    if (!parts) return null;
+    const text = parts[1].trim();
+    const imgUrl = CORS_PROXY + encodeURIComponent(parts[2].replace(/^imgur\.com\//i, "i.imgur.com/")) + SUFFIX;
 
-    const parts = cleanLine.split(' - ')
-
-    if (debug) {
-        console.log("Parts");
-        console.log(parts);
-    }
-
-    if (parts.length < 2) return null
-
-    const nameAndKakera = parts[0].trim() // name 103 ka
-    const url = parts[1].trim() // https://mudae.net...
-
-    const cleanUrl = url.replace(/^https?:\/\//, '');
-
-    const finalUrl = cleanUrl.includes("imgur") ? "i." + cleanUrl : cleanUrl
-
-
-    const imgUrl = CORS_PROXY + encodeURIComponent(finalUrl) + SUFFIX;
-
-
-    const dynamicPart = nameAndKakera.slice(0, -2).trim(); // name 103
-
-    if (debug) {
-        console.log("DynamicPart");
-        console.log(dynamicPart);
-    }
-
-    const lastSpaceIndex = dynamicPart.lastIndexOf(' ') // 4
-
-    if (debug) {
-        console.log("LastSpaceIndex");
-        console.log(lastSpaceIndex);
-    }
-
-    if (lastSpaceIndex === -1) return null
-
-    const name = dynamicPart.substring(0, lastSpaceIndex).trim() // name
-    const kakeraStr = dynamicPart.substring(lastSpaceIndex + 1) // "103"
-    const kakeraValue = +kakeraStr
-
-    const character: Character = {
-        name: name,
-        kakera: kakeraValue,
-        imgUrl: imgUrl,
-    }
-
-    if (debug) {
-        console.log("Character");
-        console.log(character);
-    }
-
-
-    if (debug) console.log("--==### Parsed line ###===---");
-
-    return character
+    // Miles con punto o con coma, según el idioma de Mudae.
+    const withKakera = /^(.+?)\s+(\d+|\d{1,3}(?:[.,]\d{3})+)\s*ka$/i.exec(text);
+    if (withKakera) return { name: withKakera[1], kakera: Number(withKakera[2].replace(/[.,]/g, "")), imgUrl };
+    // Hay un kakera, pero no se entiende: mejor enseñar la línea que guardar un nombre equivocado.
+    if (/(^|\s)[\d.,]+\s*ka$/i.test(text)) return null;
+    // Sin kakera (lista pedida sin él): el nombre se guarda entero.
+    return { name: text, kakera: 0, imgUrl };
 }

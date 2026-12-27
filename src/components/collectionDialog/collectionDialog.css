@@ -1,0 +1,78 @@
+.collection-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.collection-preview {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  font-size: 22px;
+}
+
+.collection-field {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.collection-field input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-weight: 400;
+  outline: none;
+}
+
+.collection-field input:focus {
+  border-color: var(--accent);
+}
+
+.collection-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.collection-colors legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.collection-colors input {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.collection-colors input:checked {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
+.collection-image {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.collection-delete {
+  margin-left: auto;
+}

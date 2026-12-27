@@ -19,6 +19,8 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 ## ✨ Qué puedes hacer
 
 - 📥 **Importar** la lista de `$mmiks` con una animación de progreso y redirección automática al dashboard.
+- 🗄️ **Tener varias colecciones**, una por servidor de Discord, y cambiar de una a otra en la columna de iconos.
+- 💾 **Guardar una copia de seguridad** en un archivo y restaurarla en otro navegador.
 - 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
 - ↕️ **Ordenar** arrastrando las tarjetas con el ratón o con el dedo (las demás se apartan en vivo para enseñarte dónde caerá), o con el menú `⋯` de cada tarjeta (arriba, a una posición, abajo).
 - 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
@@ -29,7 +31,7 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 ```mermaid
 flowchart LR
     D["Discord · $mmiks"] -->|copiar y pegar| I["Importar"]
-    I -->|parser + saveBulk| DB[("IndexedDB · MudaeManager")]
+    I -->|parser| DB[("IndexedDB · MudaeManager")]
     DB --> H["Dashboard · tarjetas, categorías, búsqueda"]
     H -->|tu orden| S["Sort command · $sm ..."]
     S -->|pegar en Discord| D
@@ -72,9 +74,28 @@ El parser espera líneas con este formato:
 Nombre 103 ka - https://...
 ```
 
+- Los miles pueden ir con punto o con coma (`1.884 ka`, `1,884 ka`). Sin kakera, el personaje se guarda con 0.
+- Las líneas que no se reconocen se enseñan al terminar; las líneas sueltas «Imgur» se ignoran.
+- Con varias colecciones, los personajes se añaden a la que está abierta.
+
 - Reimportar es seguro: los personajes que ya tienes (también los que están dentro de una categoría) se omiten, no se duplican.
 - Si no se reconoce ningún personaje, o falla el guardado, el botón se sacude, avisa y **no** redirige ni guarda nada.
 - Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
+
+## 🗄️ Varias colecciones
+
+Cada servidor de Discord tiene su propio harem, así que puedes tener una colección por servidor. No se conecta con Discord.
+
+- **Crear:** `+` en la columna de iconos. Elige nombre y color, o sube una imagen (se guarda reducida).
+- **Editar o borrar:** el lápiz junto al nombre, en la barra lateral. Borrar se puede deshacer desde el aviso que aparece; la única colección no se puede borrar.
+- Buscar, ordenar, importar y el `$sm` afectan solo a la colección abierta.
+
+## 💾 Copia de seguridad
+
+El botón **Backup** de la barra lateral descarga un archivo con todas tus colecciones y lo restaura en este u otro navegador.
+
+> [!WARNING]
+> Restaurar **sustituye** todas las colecciones que haya en el navegador (pide confirmación y no se puede deshacer).
 
 ## 🗂️ Categorías (canales)
 
@@ -206,15 +227,15 @@ Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 ├── public/                  # Archivos que se copian tal cual (favicon, imagen del kakera)
 ├── src/
 │   ├── pages/               # Puntos de entrada: dashboard.ts e import.ts
-│   ├── app/                 # channels (rutas y avisos de cambios) y moveCharacter
-│   ├── domain/              # Tipos, parser, sortCommand, search y stats
-│   ├── data/                # Conexión, esquema y DAO de IndexedDB
+│   ├── app/                 # channels (rutas y avisos de cambios) y collections (la colección abierta)
+│   ├── domain/              # Tipos, operations, parser, backup, sortCommand, search y stats
+│   ├── data/                # db (conexión y versiones) y collectionStore
 │   ├── grid/                # Arrastre, animación, auto-scroll, teclado y pintado de la cuadrícula
 │   ├── components/          # Una carpeta por componente, con su .ts y su .css
-│   ├── lib/                 # announce (aria-live) y keys
+│   ├── lib/                 # announce (aria-live), keys y persist
 │   ├── styles/              # base.css, layout.css (común), dashboard.css e import.css
 │   ├── i18n/                # en.ts: todos los textos de la app
-│   └── env.ts               # Configuración de la base de datos y modo debug
+│   └── env.ts               # Modo debug
 ├── tests/                   # Tests (Vitest)
 ├── .github/workflows/ci.yml # Tests y compilación con cada subida
 ├── example.json             # Ejemplo de la estructura de datos
@@ -232,6 +253,7 @@ type DashboardItem = (Character & { type: "character" }) | Group;
 
 - `Character`: `id?`, `name`, `kakera`, `imgUrl`, `position?`
 - `Group`: `id?`, `name`, `position?`, `type: "group"`, `characters`
+- `Collection`: `id?`, `name`, `color`, `image?`, `position?`; cada elemento guarda la suya en `collectionId`
 
 Los `id` y `position` se generan automáticamente al guardar. Los personajes de una categoría viven dentro del grupo (no como elementos sueltos) y su orden es el de la lista `characters`. Hay un ejemplo completo en `example.json`.
 
@@ -239,8 +261,6 @@ Los `id` y `position` se generan automáticamente al guardar. Los personajes de 
 
 En `src/env.ts`:
 
-- `database.name`: nombre de la base de datos en IndexedDB (`MudaeManager`).
-- `database.tables`: tablas e índices creados automáticamente.
 - `debug`: activa o desactiva los logs de consola (por defecto `false`).
 
 ## 🩹 Problemas comunes

@@ -9,14 +9,16 @@ import "./gridStates.css";
 /** Cuántas tarjetas esqueleto se pintan mientras se carga (fijo: no depende del tamaño de la colección). */
 export const SKELETON_COUNT = 12;
 
-export function renderCharacters(items: DashboardItem[], parentDiv: HTMLDivElement) {
+type OnDelete = (id: number) => void | Promise<void>
+
+export function renderCharacters(items: DashboardItem[], parentDiv: HTMLDivElement, onDelete: OnDelete) {
     for (const item of items) {
         if (item.type === "character") {
-            renderCharacter(item, parentDiv)
+            renderCharacter(item, parentDiv, onDelete)
         }
 
         if (item.type === "group") {
-            renderGroup(item, parentDiv)
+            renderGroup(item, parentDiv, onDelete)
         }
     }
 }
@@ -24,20 +26,20 @@ export function renderCharacters(items: DashboardItem[], parentDiv: HTMLDivEleme
 export function renderGroupCharacters(
     group: Group,
     parentDiv: HTMLDivElement,
-    onDelete: (characterId: number) => void | Promise<void>
+    onDelete: OnDelete
 ) {
     for (const character of group.characters ?? []) {
         parentDiv.appendChild(new CharacterCard(character, { onDelete }).render());
     }
 }
 
-function renderCharacter(item: Character, parentDiv: HTMLDivElement) {
-    const card = new CharacterCard(item);
+function renderCharacter(item: Character, parentDiv: HTMLDivElement, onDelete: OnDelete) {
+    const card = new CharacterCard(item, { onDelete });
     parentDiv.appendChild(card.render());
 }
 
-function renderGroup(item: Group, parentDiv: HTMLDivElement) {
-    const card = new GroupCard(item)
+function renderGroup(item: Group, parentDiv: HTMLDivElement, onDelete: OnDelete) {
+    const card = new GroupCard(item, { onDelete })
 
     parentDiv.appendChild(card.render());
 }

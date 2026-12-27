@@ -31,6 +31,23 @@
   min-width: 0;
 }
 
+.toast-action {
+  appearance: none;
+  flex-shrink: 0;
+  border: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: var(--surface-hover);
+}
+
 .toast-close {
   appearance: none;
   flex-shrink: 0;

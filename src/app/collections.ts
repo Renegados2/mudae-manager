@@ -1,0 +1,52 @@
+import { listCollections, update } from "../data/collectionStore.js";
+import Collection from "../domain/collection.js";
+import DashboardItem from "../domain/dashboardItem.js";
+import { routeCollectionId } from "./channels.js";
+
+const LAST_KEY = "mudae:last-collection";
+
+/** Colección abierta en esta página. */
+let openId: number | undefined;
+
+/** sessionStorage: la de esta pestaña, también al pasar a importar. localStorage: la última abierta en cualquiera. */
+function remembered(): number[] {
+    try {
+        return [sessionStorage.getItem(LAST_KEY), localStorage.getItem(LAST_KEY)].filter(v => v !== null).map(Number);
+    } catch {
+        return []; // almacenamiento bloqueado: se abre la primera
+    }
+}
+
+function remember(id: number): void {
+    try {
+        sessionStorage.setItem(LAST_KEY, String(id));
+        localStorage.setItem(LAST_KEY, String(id));
+    } catch {
+        // sin almacenamiento solo se pierde el recuerdo de cuál era la última
+    }
+}
+
+export interface OpenCollection {
+    collections: Collection[];
+    current: Collection & { id: number };
+}
+
+/** Qué colección toca enseñar: la de la URL; si no la dice o ya no existe, la que estaba abierta; si no, la primera. */
+export async function openCollection(): Promise<OpenCollection> {
+    const collections = await listCollections();
+    const route = routeCollectionId();
+    const byId = (id: number | null | undefined) => collections.find(c => c.id === id);
+    if (route !== null && !byId(route)) history.replaceState(null, "", location.pathname + location.search);
+
+    let current = byId(route) ?? byId(openId);
+    for (const id of remembered()) current ??= byId(id);
+    current ??= collections[0];
+    openId = current.id;
+    remember(current.id!);
+    return { collections, current: current as OpenCollection["current"] };
+}
+
+/** Aplica un cambio de domain/operations.ts a la colección abierta. Devuelve cómo queda. */
+export async function changeItems(change: (items: DashboardItem[]) => DashboardItem[]): Promise<DashboardItem[]> {
+    return update(openId ?? (await openCollection()).current.id, change);
+}

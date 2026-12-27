@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 const dom = new JSDOM("<!DOCTYPE html><html><head></head><body></body></html>", { url: "http://localhost/" });
 const w = dom.window;
 
-// connection.ts lee window.indexedDB al cargarse; el DAO usa IDBKeyRange global.
+// db.ts lee window.indexedDB al cargarse; el almacén usa IDBKeyRange global.
 w.indexedDB = globalThis.indexedDB;
 w.IDBKeyRange = globalThis.IDBKeyRange;
 
