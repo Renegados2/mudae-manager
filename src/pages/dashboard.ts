@@ -10,6 +10,7 @@ import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPos
 import { openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
+import { takeJump } from "../app/jump.js";
 import { nameOf, topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
 import { mountAutoSortButton } from "../components/autoSort/autoSort.js";
@@ -17,6 +18,7 @@ import { mountSortCommandButton } from "../components/sortCommandDialog/sortComm
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 import { t } from "../i18n/index.js";
@@ -25,6 +27,8 @@ import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
 const cardContainerID = 'character-card-container'
 /** Los esqueletos solo aparecen si la lectura tarda más que esto (evita el parpadeo cuando es instantánea). */
 const SKELETON_DELAY_MS = 150
+/** Cuánto se queda resaltada la card a la que lleva el buscador rápido. */
+const FOUND_MS = 2000
 
 const characterCardContainer: HTMLDivElement = document.getElementById(cardContainerID) as HTMLDivElement
 const pageTitle = document.querySelector<HTMLElement>('.page-title')
@@ -49,6 +53,26 @@ function updateSubtitle() {
     } else {
         pageSubtitle.textContent = baseSubtitle
     }
+}
+
+/** Si se viene del buscador rápido, lleva la vista y el foco a la card elegida y la resalta un momento. */
+function showJump() {
+    const id = takeJump()
+    const card = id === null ? undefined : topLevelCards(characterCardContainer).find(c => c.dataset.itemId === String(id))
+    if (!card) return
+    const search = document.querySelector<HTMLInputElement>('.search-input')
+    if (search?.value) {
+        // El filtro podría estar ocultándola.
+        search.value = ''
+        search.dispatchEvent(new Event('input'))
+    }
+    // En microtarea para ir después de `restoreFocus`, que también espera a una.
+    queueMicrotask(() => {
+        card.focus({ preventScroll: true })
+        card.scrollIntoView({ block: 'center' })
+        card.classList.add('is-found')
+        window.setTimeout(() => card.classList.remove('is-found'), FOUND_MS)
+    })
 }
 
 /** Activa el arrastre, el teclado y el menú sobre las cards pintadas (`groupId`: la categoría abierta, o null). */
@@ -141,6 +165,7 @@ async function render() {
         enableView(group.id!, t.collection.categoryListLabel(group.name), () => { location.hash = collectionHash(open.current.id) })
         updateSubtitle()
         restoreFocus(previousView === group.id ? 'same' : 'first')
+        showJump()
     } else {
         characterCardContainer.dataset.view = 'home'
         characterCardContainer.dataset.empty = `${t.collection.emptyTitle}. ${t.collection.emptyLink}${t.collection.emptyText}`
@@ -165,6 +190,7 @@ async function render() {
         updateSubtitle()
         // Al volver de un canal, el foco vuelve a su card de categoría.
         restoreFocus(typeof previousView === 'number' ? previousView : 'same')
+        showJump()
     }
 }
 
@@ -194,6 +220,7 @@ mountSelection(document.querySelector<HTMLElement>('.content-header'), character
 })
 mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (by) => sortView(paintedGroupId(), by))
 mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
+mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
 render()
 showQueuedNotice() // p. ej. el resumen que deja la página de importar

@@ -90,9 +90,17 @@ export const en = {
         cancelled: "Reorder cancelled.",
     },
     picker: { filter: "Type to filter", empty: "No matches" },
+    finder: {
+        title: "Jump to a category or character",
+        button: "Jump to…",
+        placeholder: "Search all your collections",
+        start: "Type the name of a character or category.",
+        more: (shown: number, total: number) => `Showing ${num(shown)} of ${num(total)}. Keep typing to narrow it down.`,
+        failed: "Could not open the finder. Try again.",
+    },
     search: {
-        placeholder: "Search",
-        label: "Search characters",
+        placeholder: "Filter cards",
+        label: "Filter cards by name",
         clear: "Clear search",
         noMatches: (query: string) => `No matches for "${query}"`,
         results: (n: number) => n === 0 ? "No results" : `${n} result${n === 1 ? "" : "s"}`,
@@ -112,7 +120,7 @@ export const en = {
         start: "Select",
         done: "Done",
         toolbar: "Selected characters",
-        count: (n: number, hidden: number) => `${num(n)} selected${hidden > 0 ? ` (${num(hidden)} hidden by the search)` : ""}`,
+        count: (n: number, hidden: number) => `${num(n)} selected${hidden > 0 ? ` (${num(hidden)} hidden by the filter)` : ""}`,
         all: "Select all",
         none: "Clear",
         move: "Move to…",
@@ -126,7 +134,7 @@ export const en = {
     autoSort: {
         button: "Sort by…",
         title: "Sort characters",
-        copy: "Reorders every character in this view once, including any that the search is hiding. Categories stay where they are.",
+        copy: "Reorders every character in this view once, including any that the filter is hiding. Categories stay where they are.",
         options: { kakera: "Kakera, high to low", name: "Name, A to Z" },
         done: { kakera: "Sorted by kakera.", name: "Sorted by name." },
         unchanged: { kakera: "Already sorted by kakera.", name: "Already sorted by name." },
@@ -229,8 +237,8 @@ export const en = {
     shortcuts: {
         title: "Keyboard shortcuts",
         groups: [
-            { title: "Global", items: [["Ctrl K  or  /", "Focus the search"], ["Ctrl Z", "Undo a deletion or a sort while its notice is open"], ["?", "Show this cheat sheet"]] },
-            { title: "Search", items: [["Enter  or  ↓", "Jump to the first result"], ["Esc", "Clear the search, then leave it"]] },
+            { title: "Global", items: [["Ctrl K", "Jump to any category or character"], ["/", "Filter the cards you are viewing"], ["Ctrl Z", "Undo a deletion or a sort while its notice is open"], ["?", "Show this cheat sheet"]] },
+            { title: "Filter", items: [["Enter  or  ↓", "Go to the first card"], ["Esc", "Clear the filter, then leave it"]] },
             {
                 title: "Cards",
                 items: [

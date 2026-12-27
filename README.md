@@ -26,7 +26,7 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 - 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
 - ✅ **Seleccionar varios** personajes para moverlos o borrarlos de una vez.
 - 🔢 **Ordenar automáticamente** por kakera o por nombre, y deshacerlo si no convence.
-- 🔎 **Buscar** en vivo con `Ctrl+K` o `/`.
+- 🔎 **Saltar** a cualquier personaje o categoría con `Ctrl+K`, y **filtrar** las tarjetas en vivo con `/`.
 - ⌨️ **Usarlo todo con el teclado**: moverte entre tarjetas, reordenar, mover personajes a una categoría y borrar (pulsa `?` para ver la chuleta).
 - 🧮 **Generar el comando `$sm`** con tu orden, ya troceado en mensajes de como máximo 2000 caracteres.
 
@@ -145,7 +145,9 @@ Todo borrado, de un personaje, una categoría o una colección, se puede **desha
 
 ## 🔎 Búsqueda
 
-La barra de la cabecera filtra en vivo las tarjetas **por nombre**: lo que escribas debe estar contenido, con las letras seguidas, en el nombre del personaje (`em` encuentra *Rem* y *Emilia*; `rm` no encuentra *Rem*). No distingue mayúsculas ni tildes.
+**Buscador rápido** (`Ctrl` + `K`, o el botón de la brújula de la cabecera): escribe un nombre y salta a ese personaje o categoría, esté en la colección o categoría que esté. Con ↑ y ↓ eliges y con Enter saltas. Si empiezas por `#` solo salen categorías. Los resultados de la colección abierta van antes que los de las demás.
+
+**Filtro** (`/`): La barra de la cabecera filtra en vivo las tarjetas **por nombre**: lo que escribas debe estar contenido, con las letras seguidas, en el nombre del personaje (`em` encuentra *Rem* y *Emilia*; `rm` no encuentra *Rem*). No distingue mayúsculas ni tildes.
 
 - Una categoría aparece si su nombre, o el de alguno de sus personajes, contiene lo buscado.
 - Funciona igual dentro de un canal, y se vacía al cambiar entre el dashboard y un canal.
@@ -179,7 +181,8 @@ Pulsa `?` en cualquier momento (o el botón *Keyboard shortcuts* de la barra lat
 
 | Atajo | Dónde | Acción |
 | --- | --- | --- |
-| `Ctrl` + `K` (`⌘` + `K` en Mac) o `/` | Dashboard y canales | Enfocar la búsqueda |
+| `Ctrl` + `K` (`⌘` + `K` en Mac) | Dashboard, canales e importar | Abrir (o cerrar) el buscador rápido |
+| `/` | Dashboard y canales | Enfocar la barra que filtra las tarjetas |
 | `Ctrl` + `Z` | Con un aviso de borrado o de orden a la vista | Deshacerlo |
 | `?` | Cualquier página | Abrir la chuleta de atajos |
 | `Enter` o `↓` | En la búsqueda | Saltar a la primera tarjeta visible |

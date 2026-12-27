@@ -1,0 +1,131 @@
+.finder-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-left: auto;
+  padding: 0 12px;
+  height: 40px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--text-normal);
+  background: var(--surface-active);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.finder-btn:hover {
+  background: #4e5058;
+}
+
+.sort-command-btn + .finder-btn {
+  margin-left: 8px;
+}
+
+.finder-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.finder-btn kbd {
+  padding: 2px 6px;
+  color: var(--muted);
+  background: var(--bg-elev);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Sin sitio para el texto queda el icono, con el mismo tamaño para el dedo. */
+@media (max-width: 1200px) {
+  .finder-btn {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+
+  .finder-btn span,
+  .finder-btn kbd {
+    display: none;
+  }
+}
+
+/* Arriba y no centrado: así no baila al cambiar el número de resultados ni lo tapa el teclado del móvil. */
+.quick-finder {
+  width: min(560px, 94vw);
+  margin-top: 12vh;
+}
+
+.quick-finder .picker-input {
+  font-size: 16px; /* con menos, iOS amplía la página al enfocar */
+}
+
+.quick-finder .picker-list {
+  max-height: 50vh;
+}
+
+.quick-finder .picker-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 12px;
+}
+
+.finder-icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  object-position: top;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.finder-name,
+.finder-where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finder-name {
+  flex: 0 1 auto;
+}
+
+.finder-where {
+  flex: 0 1 auto;
+  max-width: 50%;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  /* En la misma fila que la búsqueda, a su derecha */
+  .sort-command-btn + .finder-btn {
+    order: 3;
+    margin-left: 0;
+  }
+
+  .quick-finder {
+    margin-top: 12px;
+  }
+
+  .quick-finder .picker-list {
+    max-height: 38vh;
+  }
+}
+
+/* La card a la que se acaba de saltar. Con :focus para ganar a keyboard.css, que quita el contorno al llegar con el dedo. */
+.card-grid > [data-item-id].is-found:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
