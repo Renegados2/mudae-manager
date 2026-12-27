@@ -1,4 +1,5 @@
 import Character from "./character.js";
+import { t } from "../i18n/index.js";
 import DashboardItem from "./dashboardItem.js";
 
 /** Totales de una colección: número de personajes y kakera sumado. */
@@ -27,12 +28,7 @@ export function collectionStats(items: readonly DashboardItem[]): CollectionStat
     return total;
 }
 
-/** "1 character", "1,234 characters" (separador de miles según el idioma del navegador). */
-export function plural(count: number, word: string): string {
-    return `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
-}
-
 /** "148 characters · 52,300 kakera" */
 export function formatStats(stats: CollectionStats): string {
-    return `${plural(stats.characters, 'character')} · ${stats.kakera.toLocaleString()} kakera`;
+    return t.stats(stats.characters, stats.kakera);
 }

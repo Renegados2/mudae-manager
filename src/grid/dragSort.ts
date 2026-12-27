@@ -24,6 +24,7 @@ import {
     GRABBED_CLASS, isTopLevelCard, nameOf, prefersReducedMotion, rowNeighbor, SEARCH_HIDDEN_CLASS,
     topLevelCardOf, topLevelCards, visibleCards,
 } from "./gridCards.js";
+import { t } from "../i18n/index.js";
 import "./drag.css";
 
 export type ReorderHandler = (id: number, newPosition: number) => Promise<void> | void;
@@ -250,7 +251,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
                 a.intoPending = null;
                 a.intoTarget = target;
                 target.classList.add(INTO_CLASS);
-                target.dataset.dropLabel = `Add to #${nameOf(target)}`;
+                target.dataset.dropLabel = t.drag.addTo(nameOf(target));
             }, INTO_DELAY_MS);
             a.intoPending = { card: target, timer };
             a.lastKey = "";
@@ -405,7 +406,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         } else if (!intoTarget && changed && insideContainer(a.x, a.y)) {
             persist(a.card, a.originalOrder);
             settleGhost(a, "hole");
-            announce(`${nameOf(a.card)} moved to position ${now.indexOf(a.card) + 1} of ${now.length}.`);
+            announce(t.drag.moved(nameOf(a.card), t.drag.position(now.indexOf(a.card) + 1, now.length)));
         } else {
             restoreOrder(a, true); // soltar fuera de la cuadrícula (o sobre una categoría que nadie atiende)
             settleGhost(a, "hole");
@@ -533,7 +534,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
     let snapshot: HTMLElement[] = [];
     let moving = false; // mover un nodo en el DOM le quita el foco un instante: no es "salir" de la card
 
-    const position = (el: HTMLElement) => `position ${cards().indexOf(el) + 1} of ${cards().length}`;
+    const position = (el: HTMLElement) => t.drag.position(cards().indexOf(el) + 1, cards().length);
 
     const release = () => {
         grabbed?.classList.remove(GRABBED_CLASS);
@@ -555,7 +556,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         grabScroller = findScrollContainer(container);
         snapshot = cards();
         card.classList.add(GRABBED_CLASS);
-        announce(`${nameOf(card)} grabbed, ${position(card)}. Arrow keys move it, Space drops it, Escape cancels.`);
+        announce(t.drag.grabbed(nameOf(card), position(card)));
     };
 
     const moveGrabbed = (card: HTMLElement, key: string) => {
@@ -581,7 +582,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
             card.scrollIntoView?.({ block: "nearest" });
         }, grabScroller);
         moving = false;
-        announce(`${nameOf(card)}, ${position(card)}`);
+        announce(t.drag.at(nameOf(card), position(card)));
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -599,16 +600,16 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
                 release();
                 if (changed) {
                     persist(card, previous);
-                    announce(`${nameOf(card)} dropped at ${position(card)}.`);
+                    announce(t.drag.dropped(nameOf(card), position(card)));
                 } else {
-                    announce(`${nameOf(card)} dropped, order unchanged.`);
+                    announce(t.drag.unchanged(nameOf(card)));
                 }
             } else if (e.key === "Escape") {
                 e.preventDefault();
                 const previous = snapshot;
                 release();
                 restore(card, previous);
-                announce(`Reorder cancelled. ${nameOf(card)} back at ${position(card)}.`);
+                announce(t.drag.cancelledAt(nameOf(card), position(card)));
             } else if (e.key.startsWith("Arrow") || e.key === "Home" || e.key === "End") {
                 e.preventDefault();
                 moveGrabbed(card, e.key);
@@ -632,7 +633,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         const previous = snapshot;
         release();
         restore(card, previous); // salir de la card sin soltarla equivale a cancelar
-        announce("Reorder cancelled.");
+        announce(t.drag.cancelled);
     };
 
     const observer = new MutationObserver(prepare);

@@ -1,5 +1,6 @@
 import DashboardItem from "../../domain/dashboardItem.js";
 import { buildSortCommands, flattenNames, MAX_COMMAND_LENGTH, SortCommands } from "../../domain/sortCommand.js";
+import { t } from "../../i18n/index.js";
 import "./sortCommandDialog.css";
 
 /** Añade el botón "Sort command" a `parent` (la cabecera). Al pulsarlo lee el orden actual y muestra los comandos. */
@@ -13,7 +14,7 @@ export function mountSortCommandButton(
     button.type = 'button';
     button.id = 'btnSortCommand';
     button.className = 'sort-command-btn';
-    button.textContent = 'Sort command';
+    button.textContent = t.sort.title;
     button.addEventListener('click', async () => {
         const names = flattenNames(await getItems());
         showSortCommandsDialog(buildSortCommands(names), names.length);
@@ -30,15 +31,15 @@ export function showSortCommandsDialog(result: SortCommands, totalCharacters: nu
 
     const title = document.createElement('h2');
     title.className = 'sort-dialog-title';
-    title.textContent = 'Sort command';
+    title.textContent = t.sort.title;
     dialog.appendChild(title);
 
     const summary = document.createElement('p');
     summary.className = 'sort-dialog-summary';
     const count = result.commands.length;
     summary.textContent = count === 0
-        ? 'No characters to sort.'
-        : `${totalCharacters} characters in ${count} command${count === 1 ? '' : 's'}. Send them to Discord in this order:`;
+        ? t.sort.empty
+        : t.sort.summary(totalCharacters, count);
     dialog.appendChild(summary);
 
     result.commands.forEach((command, i) => {
@@ -48,14 +49,14 @@ export function showSortCommandsDialog(result: SortCommands, totalCharacters: nu
     if (result.skipped.length > 0) {
         const warning = document.createElement('p');
         warning.className = 'sort-dialog-warning';
-        warning.textContent = `Not included (name too long for one command): ${result.skipped.join(', ')}`;
+        warning.textContent = t.sort.skipped(result.skipped.join(', '));
         dialog.appendChild(warning);
     }
 
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'sort-dialog-close';
-    close.textContent = 'Close';
+    close.textContent = t.close;
     close.addEventListener('click', () => dialog.close());
     dialog.appendChild(close);
 
@@ -75,7 +76,7 @@ function renderCommand(command: string, index: number, total: number): HTMLEleme
     const head = document.createElement('div');
     head.className = 'sort-command-head';
     const label = document.createElement('span');
-    label.textContent = total === 1 ? 'Command' : `Command ${index} of ${total}`;
+    label.textContent = t.sort.command(index, total);
     const length = document.createElement('span');
     length.className = 'sort-command-len';
     length.textContent = `${command.length} / ${MAX_COMMAND_LENGTH}`;
@@ -90,11 +91,11 @@ function renderCommand(command: string, index: number, total: number): HTMLEleme
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'sort-copy';
-    copy.textContent = 'Copy';
+    copy.textContent = t.sort.copy;
     copy.addEventListener('click', async () => {
         const ok = await copyText(command, textarea);
-        copy.textContent = ok ? 'Copied!' : 'Copy failed';
-        setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+        copy.textContent = ok ? t.sort.copied : t.sort.copyFailed;
+        setTimeout(() => { copy.textContent = t.sort.copy; }, 1500);
     });
 
     section.append(head, textarea, copy);

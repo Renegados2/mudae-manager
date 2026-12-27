@@ -1,5 +1,6 @@
 import { DashboardIDB } from "../../data/DashboardIDB.js";
 import Character from "../../domain/character.js";
+import { t } from "../../i18n/index.js";
 import "./characterCard.css";
 
 export class CharacterCard {
@@ -26,11 +27,11 @@ export class CharacterCard {
             card.dataset.itemType = "character"
         }
         card.dataset.itemName = this.character.name
-        card.setAttribute('aria-label', `${this.character.name}, ${this.character.kakera} kakera`)
+        card.setAttribute('aria-label', t.card.label(this.character.name, this.character.kakera))
         /* html */
         card.innerHTML = `
             <div class="char-card">
-                <button class="delButton" type="button" tabindex="-1" aria-label="Delete ${this.character.name}">Delete</button>
+                <button class="delButton" type="button" tabindex="-1" aria-label="${t.card.deleteLabel(this.character.name)}">${t.card.delete}</button>
                 <img src="${this.character.imgUrl}" alt="${this.character.name}" class="char-img" loading="lazy">
                 <div class="char-info">
                     <h3 class="char-name">${this.character.name}</h3>

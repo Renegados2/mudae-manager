@@ -18,7 +18,7 @@ test("soltar sobre «Characters» desde el dashboard no hace nada", async () => 
     const nav = document.createElement("nav");
     const home = document.createElement("a");
     home.className = "nav-item";
-    home.setAttribute("href", "index.html");
+    home.setAttribute("href", "/");
     home.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 40, width: 200, height: 40 });
     nav.getBoundingClientRect = () => ({ left: 0, top: 0, right: 240, bottom: 600, width: 240, height: 600 });
     nav.appendChild(home);
