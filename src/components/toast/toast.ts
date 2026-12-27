@@ -1,5 +1,6 @@
 import { announce } from "../../lib/announce.js";
 import { t } from "../../i18n/index.js";
+import { isTypingTarget } from "../../lib/keys.js";
 import "./toast.css";
 
 /** Clave de sessionStorage del aviso que se deja para la página siguiente (p. ej. el resumen de importar). */
@@ -44,11 +45,16 @@ export interface ToastAction {
     run: () => void;
 }
 
+/** Cierra el aviso que se está viendo. */
+let dismissCurrent = () => {};
+
 /**
  * Aviso breve no bloqueante abajo a la derecha. Se oculta solo a los `duration` ms; el contador se pausa
- * mientras el ratón o el foco están encima. Lo lee el lector de pantalla vía `announce`.
+ * mientras el ratón o el foco están encima. Mientras se ve, `Ctrl+Z` ejecuta su acción.
+ * Lo lee el lector de pantalla vía `announce`.
  */
 export function showToast(message: string, { duration = DEFAULT_DURATION_MS, action }: { duration?: number; action?: ToastAction } = {}): void {
+    dismissCurrent();
     document.querySelector('.toast')?.remove();
 
     const toast = document.createElement('div');
@@ -90,6 +96,7 @@ export function showToast(message: string, { duration = DEFAULT_DURATION_MS, act
 
     const hide = () => {
         window.clearTimeout(timer);
+        document.removeEventListener('keydown', onUndoKey);
         if (toast.classList.contains('is-leaving')) return;
         toast.classList.add('is-leaving');
         window.setTimeout(() => toast.remove(), LEAVE_MS);
@@ -98,6 +105,15 @@ export function showToast(message: string, { duration = DEFAULT_DURATION_MS, act
         window.clearTimeout(timer);
         if (!hovered && !focused) timer = window.setTimeout(hide, duration);
     };
+
+    const onUndoKey = (e: KeyboardEvent) => {
+        if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || isTypingTarget(e.target)) return;
+        e.preventDefault();
+        hide();
+        action?.run();
+    };
+    if (action) document.addEventListener('keydown', onUndoKey);
+    dismissCurrent = hide;
 
     toast.addEventListener('mouseenter', () => { hovered = true; schedule(); });
     toast.addEventListener('mouseleave', () => { hovered = false; schedule(); });

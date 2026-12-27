@@ -47,13 +47,14 @@ export const en = {
         linkLabel: (name: string, count: number) => `${name}, ${characters(count)}`,
         delete: (name: string) => `Delete category ${name}`,
         confirmDelete: (name: string, count: number) => `Delete "${name}" and its ${characters(count)}?`,
+        deleted: (name: string, count: number) => `Deleted ${name} and its ${characters(count)}.`,
         fallbackName: "the category",
     },
     card: {
         delete: "Delete",
         deleteLabel: (name: string) => `Delete ${name}`,
-        confirmDelete: (name: string) => `Delete "${name}"?`,
         deleted: (name: string) => `Deleted ${name}.`,
+        deleteFailed: (name: string) => `Could not delete ${name}.`,
         label: (name: string, kakera: number) => `${name}, ${kakera} kakera`,
         fallbackName: "this item",
     },
@@ -106,6 +107,11 @@ export const en = {
         copied: "Copied",
         copyFailed: "Copy failed",
     },
+    undo: {
+        action: "Undo",
+        restored: (name: string) => `${name} is back.`,
+        failed: (name: string) => `Could not bring back ${name}.`,
+    },
     toast: { dismiss: "Dismiss", dismissLabel: "Dismiss notification" },
     collection: {
         listLabel: "Characters and categories",
@@ -149,11 +155,6 @@ export const en = {
         saveFailed: "Could not save the collection. Try again.",
         delete: "Delete collection",
         confirmDelete: (name: string, count: number) => `Delete "${name}" and its ${characters(count)}?`,
-        deleted: (name: string) => `Deleted ${name}.`,
-        deleteFailed: (name: string) => `Could not delete ${name}.`,
-        undo: "Undo",
-        restored: (name: string) => `${name} is back.`,
-        undoFailed: (name: string) => `Could not bring back ${name}.`,
         documentTitle: (name: string) => `${name} | Mudae Manager`,
         importHeading: (name: string) => `Add characters to ${name}`,
     },
@@ -183,7 +184,7 @@ export const en = {
     shortcuts: {
         title: "Keyboard shortcuts",
         groups: [
-            { title: "Global", items: [["Ctrl K  or  /", "Focus the search"], ["?", "Show this cheat sheet"]] },
+            { title: "Global", items: [["Ctrl K  or  /", "Focus the search"], ["Ctrl Z", "Undo a deletion while its notice is open"], ["?", "Show this cheat sheet"]] },
             { title: "Search", items: [["Enter  or  ↓", "Jump to the first result"], ["Esc", "Clear the search, then leave it"]] },
             {
                 title: "Cards",
@@ -193,7 +194,7 @@ export const en = {
                     ["Enter", "Open a category"],
                     ["M", "Move a character to a category"],
                     [".  or  Menu key", "Move menu: to top, to a position, to bottom"],
-                    ["Delete", "Delete the card (asks first)"],
+                    ["Delete", "Delete the card"],
                     ["Esc", "Back to the collection (inside a category)"],
                 ],
             },

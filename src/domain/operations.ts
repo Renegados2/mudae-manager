@@ -10,6 +10,9 @@ import Group from "./group.js";
 
 type TopCharacter = Extract<DashboardItem, { type: "character" }>;
 
+const characterNames = (items: readonly DashboardItem[]) => items.flatMap(i => i.type === "group" ? i.characters.map(c => c.name) : [i.name]);
+const allIds = (items: readonly DashboardItem[]) => items.flatMap(i => i.type === "group" ? [i.id, ...i.characters.map(c => c.id)] : [i.id]);
+
 /** Lleva el elemento `from` a la posición `newPos` (1..N; fuera de rango se ajusta a los límites). */
 function reorder<T>(list: readonly T[], from: number, newPos: number): T[] {
     if (!Number.isFinite(newPos)) throw new Error(`Posición no válida: ${newPos}`);
@@ -103,12 +106,50 @@ export function createGroup(items: readonly DashboardItem[], name: string): Dash
 
 /** Añade al final los personajes que aún no están, ni sueltos ni dentro de una categoría. */
 export function addCharacters(items: readonly DashboardItem[], characters: readonly Character[]): DashboardItem[] {
-    const names = new Set(items.flatMap(i => i.type === "group" ? i.characters.map(c => c.name) : [i.name]));
+    const names = new Set(characterNames(items));
     const result = [...items];
     for (const character of characters) {
         if (names.has(character.name)) continue;
         names.add(character.name);
         result.push({ ...character, type: "character" });
+    }
+    return result;
+}
+
+/** Vuelve a meter en `list` los elementos de `previous` que cumplen `lost`, cada uno detrás del que tenía delante. */
+function putBack<T extends { id?: number }>(list: readonly T[], previous: readonly T[], lost: (item: T) => boolean): T[] {
+    const result = [...list];
+    previous.forEach((item, i) => {
+        if (!lost(item)) return;
+        let at = 0;
+        for (let p = i - 1; p >= 0 && at === 0; p--) at = result.findIndex(r => r.id === previous[p].id) + 1;
+        result.splice(at, 0, item);
+    });
+    return result;
+}
+
+/**
+ * Deshace un borrado (`before` -> `after`) sobre la colección tal como está ahora: recupera solo lo que se borró y respeta
+ * lo que haya cambiado después. No repite un personaje que se haya vuelto a añadir, y si su categoría ya no existe, vuelve suelto.
+ */
+export function restoreRemoved(
+    current: readonly DashboardItem[], before: readonly DashboardItem[], after: readonly DashboardItem[]
+): DashboardItem[] {
+    const existing = new Set([...allIds(after), ...allIds(current)]);
+    const namesAfter = new Set(characterNames(after));
+    const addedSince = new Set(characterNames(current).filter(name => !namesAfter.has(name)));
+    const lost = (c: Character) => !existing.has(c.id) && !addedSince.has(c.name);
+
+    const lostGroup = (g: Group) => !existing.has(g.id);
+    const previous = before.map(i => i.type === "group" && lostGroup(i) ? { ...i, characters: i.characters.filter(lost) } : i);
+    let result = putBack(current, previous, i => i.type === "group" ? lostGroup(i) : lost(i));
+
+    for (const group of before) {
+        if (group.type !== "group" || lostGroup(group) || !group.characters.some(lost)) continue;
+        const target = result.find((i): i is Group => i.type === "group" && i.id === group.id);
+        result = target
+            ? withCharacters(result, target, putBack(target.characters, group.characters, lost))
+            : [...result, ...group.characters.filter(lost).map((c): TopCharacter => ({ ...c, type: "character" }))];
     }
     return result;
 }

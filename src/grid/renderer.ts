@@ -9,39 +9,42 @@ import "./gridStates.css";
 /** Cuántas tarjetas esqueleto se pintan mientras se carga (fijo: no depende del tamaño de la colección). */
 export const SKELETON_COUNT = 12;
 
-type OnDelete = (id: number) => void | Promise<void>
+type CardItem = Character | DashboardItem
 
-export function renderCharacters(items: DashboardItem[], parentDiv: HTMLDivElement, onDelete: OnDelete) {
-    for (const item of items) {
-        if (item.type === "character") {
-            renderCharacter(item, parentDiv, onDelete)
-        }
+/** Lo que se ve de cada card pintada. Si no cambia, la card se reutiliza. */
+const paintedContent = new WeakMap<Element, string>()
 
-        if (item.type === "group") {
-            renderGroup(item, parentDiv, onDelete)
-        }
+function visibleContent(item: CardItem): string {
+    const fields = (c: Character) => [c.name, c.kakera, c.imgUrl]
+    return JSON.stringify("characters" in item ? [item.name, item.characters.map(fields)] : fields(item))
+}
+
+/**
+ * Deja en el contenedor una card por item, en orden, tocando solo lo que cambia: las cards iguales se quedan como están
+ * (con su imagen y su foco) y mover una sola card mueve un solo nodo. Al cambiar de vista hay que vaciar antes el contenedor.
+ */
+export function renderCards(items: readonly CardItem[], container: HTMLElement, onDelete: (item: Character | Group) => void) {
+    const painted = new Map(Array.from(container.children, card => [(card as HTMLElement).dataset.itemId, card]))
+    const cards = items.map(item => {
+        const content = visibleContent(item)
+        const old = painted.get(String(item.id))
+        if (old && paintedContent.get(old) === content) return old
+        const card = ("characters" in item ? new GroupCard(item, { onDelete }) : new CharacterCard(item, { onDelete })).render()
+        paintedContent.set(card, content)
+        return card
+    })
+
+    const kept = new Set<Element>(cards)
+    for (const child of Array.from(container.children)) {
+        if (!kept.has(child)) child.remove()
     }
-}
-
-export function renderGroupCharacters(
-    group: Group,
-    parentDiv: HTMLDivElement,
-    onDelete: OnDelete
-) {
-    for (const character of group.characters ?? []) {
-        parentDiv.appendChild(new CharacterCard(character, { onDelete }).render());
+    let next = container.firstElementChild
+    for (const card of cards) {
+        // La que estorba es la que se ha movido hacia abajo: se salta, y se colocará cuando le toque.
+        if (next !== card && next?.nextElementSibling === card) next = card
+        if (next === card) next = card.nextElementSibling
+        else container.insertBefore(card, next)
     }
-}
-
-function renderCharacter(item: Character, parentDiv: HTMLDivElement, onDelete: OnDelete) {
-    const card = new CharacterCard(item, { onDelete });
-    parentDiv.appendChild(card.render());
-}
-
-function renderGroup(item: Group, parentDiv: HTMLDivElement, onDelete: OnDelete) {
-    const card = new GroupCard(item, { onDelete })
-
-    parentDiv.appendChild(card.render());
 }
 
 /**

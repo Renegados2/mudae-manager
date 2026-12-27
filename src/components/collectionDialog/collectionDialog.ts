@@ -1,11 +1,9 @@
+import { deleteCollectionWithUndo, saveCollection } from "../../app/actions.js";
 import { notifyDataChanged } from "../../app/channels.js";
-import { deleteCollection, getAll, restoreCollection, saveCollection } from "../../data/collectionStore.js";
 import Collection, { COLLECTION_COLORS } from "../../domain/collection.js";
-import { collectionStats } from "../../domain/stats.js";
 import { t } from "../../i18n/index.js";
 import { paintIcon } from "../collectionRail/collectionRail.js";
 import { dialogButton, openDialog } from "../dialog/dialog.js";
-import { showToast } from "../toast/toast.js";
 import "./collectionDialog.css";
 
 const ICON_SIZE = 128;
@@ -149,32 +147,10 @@ export function openCollectionDialog(collection: Collection | null, canDelete: b
 
     async function remove(id: number, label: string) {
         try {
-            const items = await getAll(id);
-            const { characters } = collectionStats(items);
-            if (characters > 0 && !confirm(t.collections.confirmDelete(label, characters))) return;
-            const deleted = await deleteCollection(id);
-            dialog.close();
-            notifyDataChanged();
-            showToast(t.collections.deleted(label), {
-                duration: 10_000,
-                action: {
-                    label: t.collections.undo,
-                    run: async () => {
-                        try {
-                            await restoreCollection(deleted);
-                            open(id);
-                            notifyDataChanged();
-                            showToast(t.collections.restored(label));
-                        } catch (err) {
-                            console.error("collectionDialog: no se pudo deshacer:", err);
-                            showToast(t.collections.undoFailed(label));
-                        }
-                    },
-                },
-            });
+            if (await deleteCollectionWithUndo(id, label, open)) dialog.close();
         } catch (err) {
             console.error("collectionDialog: no se pudo borrar:", err);
-            showError(t.collections.deleteFailed(label));
+            showError(t.card.deleteFailed(label));
         }
     }
 

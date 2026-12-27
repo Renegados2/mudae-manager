@@ -1,4 +1,4 @@
-import { readAll, replaceAll } from "../../data/collectionStore.js";
+import { readCollections, replaceCollections } from "../../app/collections.js";
 import { BackupError, buildBackup, parseBackup } from "../../domain/backup.js";
 import { CollectionWithItems } from "../../domain/collection.js";
 import { collectionStats } from "../../domain/stats.js";
@@ -61,7 +61,7 @@ function openBackupDialog(): void {
                 const now = new Date();
                 const pad = (n: number) => String(n).padStart(2, '0');
                 const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-                download(buildBackup(await readAll(), now), `mudae-manager-${day}.json`);
+                download(buildBackup(await readCollections(), now), `mudae-manager-${day}.json`);
                 keepData();
             } catch (err) {
                 console.error("backupDialog: no se pudo crear la copia:", err);
@@ -84,7 +84,7 @@ function openBackupDialog(): void {
         review.hidden = true;
         try {
             const content = parseBackup(await chosen.text());
-            askToReplace(content, summarize(await readAll()));
+            askToReplace(content, summarize(await readCollections()));
         } catch (err) {
             console.error("backupDialog: el archivo no vale:", err);
             showError(err instanceof BackupError ? t.backup.problems[err.problem] : t.backup.restoreFailed);
@@ -99,7 +99,7 @@ function openBackupDialog(): void {
         const replace = dialogButton(t.backup.replace, 'btn-danger', async () => {
             replace.disabled = true;
             try {
-                await replaceAll(content);
+                await replaceCollections(content);
                 keepData();
                 queueToast(t.backup.restored(summary));
                 location.assign('/'); // carga completa: los ids han cambiado y la dirección actual ya no vale
