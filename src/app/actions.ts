@@ -1,5 +1,5 @@
 import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
-import { showToast } from "../components/toast/toast.js";
+import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
 import { deleteCollection, getAll, restoreCollection, update } from "../data/collectionStore.js";
 import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
@@ -7,6 +7,7 @@ import Group from "../domain/group.js";
 import {
     createGroup, deleteFromGroup, deleteItem, moveCharacter, moveInGroup, moveItem, restoreRemoved,
 } from "../domain/operations.js";
+import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
 import { t } from "../i18n/index.js";
 import { announce } from "../lib/announce.js";
@@ -21,18 +22,18 @@ import { changeItems, openCollection, openItems } from "./collections.js";
 /** Más largo que un aviso normal: hay que leerlo y decidir. */
 const UNDO_DURATION_MS = 10_000;
 
-function offerUndo(name: string, message: string, undo: () => Promise<unknown>): void {
+function offerUndo(name: string, message: string, undo: () => Promise<unknown>, count = 1, label = t.undo.action): void {
     const run = async () => {
         try {
             await undo();
-            showToast(t.undo.restored(name));
+            showToast(t.undo.restored(name, count));
         } catch (err) {
             console.error("No se pudo deshacer:", err);
             showToast(t.undo.failed(name));
         }
         notifyDataChanged();
     };
-    showToast(message, { duration: UNDO_DURATION_MS, action: { label: t.undo.action, run } });
+    showToast(message, { duration: UNDO_DURATION_MS, action: { label, run } });
 }
 
 // ---- borrar
@@ -73,6 +74,58 @@ export async function deleteCollectionWithUndo(id: number, name: string, open: (
         open(id);
     });
     return true;
+}
+
+// ---- importar
+
+/** Lo que se borró al importar. Pasa por sessionStorage, porque el aviso sale en la página siguiente. */
+interface ImportRemoval {
+    collectionId: number;
+    before: DashboardItem[];
+    /** Ids de los personajes borrados. */
+    removed: number[];
+}
+
+/**
+ * Guarda una importación y borra los ausentes de `remove`. El resumen, con Deshacer si se ha borrado a alguien, queda para
+ * la página siguiente (`showQueuedNotice`). Devuelve ese resumen, vacío si no ha cambiado nada.
+ */
+export async function importCharacters(collectionId: number, characters: readonly Character[], remove: readonly Character[]): Promise<string> {
+    let before: DashboardItem[] = [];
+    const after = await update(collectionId, items => {
+        before = items;
+        return applyImport(items, characters, remove);
+    });
+    const { added, updated, missing } = diffImport(before, characters);
+    const stillMissing = new Set(diffImport(after, characters).missing.map(m => m.character.id));
+    const removed = missing.map(m => m.character.id!).filter(id => !stillMissing.has(id));
+
+    const summary = t.import.summary(added.length, updated.length, removed.length);
+    const message = summary ? t.import.complete(summary) : `${t.import.unchanged}.`;
+    const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed } : undefined;
+    if (!queueToast(message, undo)) queueToast(message); // no cabe: al menos, el resumen
+    return summary;
+}
+
+/** Enseña el aviso que dejó la página anterior. Deshacer recupera a los borrados, pero mantiene lo añadido y actualizado. */
+export function showQueuedNotice(): void {
+    const queued = takeQueuedToast();
+    if (!queued) return;
+    const removal = queued.data as ImportRemoval | undefined;
+    if (!removal) {
+        showToast(queued.message);
+        return;
+    }
+    const { collectionId, before, removed } = removal;
+    const after = removed.reduce<DashboardItem[]>((items, id) => {
+        const group = items.find(i => i.type === "group" && i.characters.some(c => c.id === id));
+        return group ? deleteFromGroup(items, group.id!, id) : deleteItem(items, id);
+    }, before);
+    offerUndo(
+        t.characters(removed.length), queued.message,
+        () => update(collectionId, current => restoreRemoved(current, before, after)),
+        removed.length, t.undo.removal,
+    );
 }
 
 // ---- mover

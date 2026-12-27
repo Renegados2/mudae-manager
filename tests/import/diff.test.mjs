@@ -3,6 +3,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { applyImport, diffImport } from "../../src/domain/importDiff.ts";
+import { deleteFromGroup, deleteItem, restoreRemoved } from "../../src/domain/operations.ts";
 
 const listed = (name, kakera, imgUrl = "x") => ({ name, kakera, imgUrl });
 const saved = (id, name, kakera, position) => ({ id, name, kakera, imgUrl: "x", position });
@@ -36,4 +37,13 @@ test("borra solo a los elegidos que siguen faltando y siguen siendo los mismos",
     assert.deepEqual(names(applyImport(collection(), list, [favs.characters[0], beatrice, rem])), ["Rem", ["favs", ["Emilia"]]]);
     // El id 5 es ahora otro personaje (p. ej. tras restaurar una copia en otra pestaña).
     assert.deepEqual(names(applyImport(collection(), list, [{ ...beatrice, name: "Otra" }])), names(collection()));
+});
+
+test("deshacer recupera a los borrados en su sitio y mantiene lo importado", () => {
+    const before = collection();
+    const imported = applyImport(before, [listed("Emilia", 65), listed("Puck", 10)], [before[0], before[1].characters[0]]);
+    const after = deleteFromGroup(deleteItem(before, 1), 2, 3);
+    const restored = restoreRemoved(imported, before, after);
+    assert.deepEqual(names(restored), ["Rem", ["favs", ["Ram", "Emilia"]], "Beatrice", "Puck"]);
+    assert.equal(restored[1].characters[1].kakera, 65);
 });
