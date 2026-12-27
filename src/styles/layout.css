@@ -11,6 +11,12 @@
   grid-template-columns: 64px 240px minmax(0, 1fr);
 }
 
+/* En pantallas anchas la caja del menú no cuenta: la columna y la barra son columnas de la página. */
+.side-menu {
+  display: contents;
+  color: inherit;
+}
+
 /* Columna de colecciones: el hueco está desde el principio; los iconos los pone collectionRail. */
 .collection-rail {
   position: sticky;
@@ -35,6 +41,7 @@
   background: var(--bg-sidebar);
   border-right: 1px solid var(--bg-elev);
   padding: 12px;
+  overflow-y: auto;
 }
 
 .sidebar-brand {
@@ -194,60 +201,165 @@
   min-width: 0;
 }
 
+/* Barra superior (portada y guías) y botón del menú: solo en pantallas estrechas */
+.topbar,
+.menu-btn {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .app-shell, .app-shell:has(.collection-rail) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    align-content: start;
+  }
+
+  /* Menú lateral: la misma barra, que entra desde la izquierda (popover del navegador, ver sidebar.ts) */
+  .side-menu {
+    display: none;
+    inset: 0 auto 0 0;
+    width: min(320px, 88vw);
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    box-shadow: var(--shadow-elev);
+    translate: -100% 0;
+    transition: translate 200ms ease-out, display 200ms allow-discrete, overlay 200ms allow-discrete;
+  }
+
+  .side-menu:popover-open {
+    display: flex;
+    translate: 0;
+  }
+
+  @starting-style {
+    .side-menu:popover-open {
+      translate: -100% 0;
+    }
+  }
+
+  .side-menu::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  /* La página de detrás no se mueve con el menú abierto */
+  html:has(.side-menu:popover-open) {
+    overflow: hidden;
   }
 
   .collection-rail {
+    flex-shrink: 0;
+    width: 64px;
+  }
+
+  .collection-rail,
+  .sidebar {
     position: static;
-    height: 72px;
-    flex-direction: row;
-    padding: 12px 16px;
-    overflow-x: auto;
-    overflow-y: hidden;
+    height: 100%;
+    overscroll-behavior: contain;
   }
 
   .sidebar {
-    position: static;
-    height: auto;
+    flex: 1;
+    min-width: 0;
     border-right: 0;
-    border-bottom: 1px solid var(--bg-elev);
-    padding: 12px 16px;
-  }
-
-  .sidebar-brand {
-    padding: 4px 0 12px;
-  }
-
-  .sidebar-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .nav-section {
-    width: 100%;
-    margin: 0 0 2px;
   }
 
   .nav-item {
-    padding: 8px 12px;
+    min-height: 44px;
   }
 
-  .nav-item::before {
-    display: none;
+  .menu-btn {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--text-normal);
+    background: transparent;
+    cursor: pointer;
   }
 
-  .sidebar-footer {
-    display: none;
+  .menu-btn:active {
+    background: var(--surface-active);
+  }
+
+  .menu-btn svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 16px;
+    background: var(--bg-main);
+    border-bottom: 1px solid var(--bg-elev);
   }
 
   .content-header, .page-content {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .content-header {
+    padding-top: 6px;
+    padding-bottom: 8px;
+  }
+
+  .page-heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .page-title {
+    overflow: hidden;
+    font-size: 17px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .page-subtitle {
+    margin-top: 0;
+    font-size: 12px;
+  }
+
+  .page-content {
+    padding-top: 16px;
+  }
+}
+
+/* Navegadores sin popover (Safari 16 y anteriores): la barra se queda encima del contenido, sin botón */
+@supports not selector(:popover-open) {
+  .menu-btn {
+    display: none;
+  }
+
+  .side-menu {
+    display: contents;
+  }
+
+  @media (max-width: 900px) {
+    .collection-rail {
+      flex-direction: row;
+      width: auto;
+      height: auto;
+    }
+
+    .sidebar {
+      height: auto;
+    }
   }
 }
 

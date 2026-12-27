@@ -187,15 +187,16 @@ export async function moveToPosition(id: number, groupId: number | null, positio
     notifyDataChanged();
 }
 
-/** Mueve personajes entre la colección (`null`) y las categorías. */
-export async function moveToCategory(ids: readonly number[], fromGroupId: number | null, toGroupId: number | null): Promise<void> {
+/** Mueve personajes entre la colección (`null`) y las categorías. `notify`: avisar en pantalla (al arrastrar ya se ve dónde cae). */
+export async function moveToCategory(ids: readonly number[], fromGroupId: number | null, toGroupId: number | null, notify = false): Promise<void> {
     let name = ids.length === 1 ? t.card.fallbackName : t.characters(ids.length);
     try {
         const items = await changeItems(current => {
             if (ids.length === 1) name = nameOf(cardsIn(current, fromGroupId), ids[0], name);
             return moveCharacters(current, ids, fromGroupId, toGroupId);
         });
-        announce(t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(items, toGroupId, t.category.fallbackName)));
+        const message = t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(items, toGroupId, t.category.fallbackName));
+        if (notify) showToast(message); else announce(message);
     } catch (err) {
         console.error("No se pudo mover el personaje:", err);
         showToast(t.move.failed(name));
@@ -214,7 +215,7 @@ export async function chooseCategory(ids: readonly number[], name: string, fromG
     }
     if (document.querySelector("dialog[open]")) return; // segunda pulsación mientras se leían las categorías
     const choice = await openCategoryPicker(t.move.toCategory(name), options);
-    if (choice) await moveToCategory(ids, fromGroupId, choice.id);
+    if (choice) await moveToCategory(ids, fromGroupId, choice.id, true);
 }
 
 // ---- ordenar

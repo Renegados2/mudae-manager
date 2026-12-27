@@ -89,10 +89,9 @@
   background: var(--surface-hover);
 }
 
-@media (max-width: 900px) {
-  .rail-item::before { display: none; }
-
-  .rail-item.is-active .rail-icon {
-    box-shadow: 0 0 0 2px var(--bg-elev), 0 0 0 4px var(--text);
+@media (hover: none), (pointer: coarse) {
+  .collection-edit {
+    width: 44px;
+    height: 44px;
   }
 }

@@ -15,11 +15,14 @@
 
 <body>
     <div class="app-shell">
-        {{rail}}
-        {{sidebar}}
+        <div class="side-menu" id="side-menu" popover>
+            {{rail}}
+            {{sidebar}}
+        </div>
         <div class="main-pane">
             <header class="content-header">
-                <div>
+                {{menu}}
+                <div class="page-heading">
                     <h1 class="page-title">{{importHeading}}</h1>
                     <p class="page-subtitle">{{importSubtitle}}</p>
                 </div>

@@ -115,11 +115,10 @@
   transform: translateY(0);
 }
 
-@media (hover: none) {
+/* Con el dedo se borra desde el menú de la card: un botón a la vista se pulsa sin querer */
+@media (hover: none), (pointer: coarse) {
   .character-card .delButton {
-    opacity: 1;
-    transform: none;
-    background: rgba(30, 31, 34, 0.85);
+    display: none;
   }
 }
 

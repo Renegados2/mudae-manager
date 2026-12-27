@@ -17,6 +17,13 @@
   color: var(--text);
 }
 
+/* Sin teclado no sirve de nada */
+@media (hover: none), (pointer: coarse) {
+  .shortcuts-btn {
+    display: none;
+  }
+}
+
 .shortcuts-dialog {
   width: min(560px, 92vw);
   max-height: 88vh;

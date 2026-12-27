@@ -130,3 +130,14 @@ body:has(.select-bar) .toast {
     bottom: 128px;
   }
 }
+
+/* Teléfonos estrechos: así la segunda fila de la cabecera no salta a una tercera */
+@media (max-width: 380px) {
+  .content-header .header-btn {
+    padding-inline: 8px;
+  }
+
+  .content-header .sort-command-btn {
+    padding-inline: 10px;
+  }
+}

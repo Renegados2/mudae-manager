@@ -37,6 +37,7 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     input.placeholder = t.search.placeholder;
     input.autocomplete = 'off';
     input.spellcheck = false;
+    input.enterKeyHint = 'search';
     input.setAttribute('aria-label', t.search.label);
 
     const hint = document.createElement('kbd');
@@ -80,6 +81,8 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     function onInput() {
         const visible = apply();
         if (!input.value.trim()) return;
+        // Con la página bajada, los resultados quedarían por encima de lo que se ve.
+        if (window.scrollY > 0) window.scrollTo(0, 0);
         announce(t.search.results(visible));
     }
 

@@ -41,6 +41,18 @@
   cursor: pointer;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .app-dialog-close {
+    width: 44px;
+    height: 44px;
+    margin-right: -14px;
+  }
+
+  .app-dialog-head {
+    margin: 8px 0 4px;
+  }
+}
+
 .app-dialog-close:hover {
   color: var(--text);
   background: var(--surface-hover);

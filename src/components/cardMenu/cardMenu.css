@@ -1,4 +1,4 @@
-/* Botón ⋯ de la card (arriba a la izquierda; el de borrar está a la derecha) */
+/* Botón ⋯ de la card (arriba a la izquierda; con ratón, el de borrar está a la derecha) */
 .card-menu-btn {
   position: absolute;
   top: 8px;
@@ -30,14 +30,6 @@
 .card-menu-btn:hover {
   background: var(--accent);
   color: #fff;
-}
-
-@media (hover: none) {
-  .card-menu-btn {
-    opacity: 1;
-    transform: none;
-    background: rgba(30, 31, 34, 0.85);
-  }
 }
 
 /* Menú flotante */
@@ -75,6 +67,16 @@
   outline: none;
 }
 
+.card-menu-item.is-danger {
+  color: #f38688;
+}
+
+.card-menu-item.is-danger:hover,
+.card-menu-item.is-danger:focus-visible {
+  background: var(--danger);
+  color: #fff;
+}
+
 .card-menu-item:disabled {
   color: var(--muted-dark);
   cursor: default;
@@ -105,7 +107,7 @@
   background: var(--input-bg);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 16px; /* con menos, iOS amplía la página al enfocar */
   text-transform: none;
 }
 
@@ -143,6 +145,25 @@
 
 .card-menu-submit:hover {
   background: var(--accent-hover);
+}
+
+/* Con el dedo: 44 px que pulsar, aunque se vean menos (el fondo no pinta el relleno) */
+@media (hover: none), (pointer: coarse) {
+  .card-menu-btn {
+    top: 0;
+    left: 0;
+    width: 44px;
+    height: 44px;
+    padding: 6px;
+    border-radius: 10px;
+    background: rgba(30, 31, 34, 0.85) content-box;
+    opacity: 1;
+    transform: none;
+  }
+
+  .card-menu-item {
+    min-height: 44px;
+  }
 }
 
 @keyframes card-menu-in {

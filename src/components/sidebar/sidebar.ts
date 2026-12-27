@@ -1,6 +1,20 @@
 /** Columna de colecciones: solo en las páginas que la rellenan (collectionRail). El hueco va en el HTML para que nada salte al cargar. */
 export const railHtml = `<nav class="collection-rail" aria-label="{{collections}}"></nav>`;
 
+/**
+ * Botón que abre el menú lateral en pantallas estrechas (layout.css lo oculta en las anchas). Es un popover del navegador:
+ * se abre y se cierra sin JavaScript, así que también vale en las guías.
+ */
+export const menuButtonHtml = `<button type="button" class="menu-btn" popovertarget="side-menu" aria-label="{{openMenu}}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+</button>`;
+
+/** Barra superior de las páginas sin cabecera (portada y guías). Solo se ve en pantallas estrechas. */
+export const topbarHtml = `<div class="topbar">
+    ${menuButtonHtml}
+    <a class="brand-name" href="/">Mudae Manager</a>
+</div>`;
+
 /** Barra lateral de todas las páginas. Se inserta al compilar (vite.config.ts): así está en el HTML desde el principio. */
 export const sidebarHtml = `<aside class="sidebar">
     <div class="sidebar-brand">
