@@ -3,6 +3,7 @@ import { FILTERED_EVENT } from "../../app/channels.js";
 import { SEARCH_HIDDEN_CLASS, visibleCards } from "../../grid/gridCards.js";
 import { isTypingTarget } from "../../lib/keys.js";
 import { matchesQuery } from "../../domain/search.js";
+import { t } from "../../i18n/index.js";
 import "./searchBar.css";
 
 /**
@@ -33,10 +34,10 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     const input = document.createElement('input');
     input.className = 'search-input';
     input.type = 'text';
-    input.placeholder = 'Search';
+    input.placeholder = t.search.placeholder;
     input.autocomplete = 'off';
     input.spellcheck = false;
-    input.setAttribute('aria-label', 'Search characters');
+    input.setAttribute('aria-label', t.search.label);
 
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
     const hint = document.createElement('kbd');
@@ -48,8 +49,8 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     clear.type = 'button';
     clear.className = 'search-clear';
     clear.textContent = '×';
-    clear.title = 'Clear search';
-    clear.setAttribute('aria-label', 'Clear search');
+    clear.title = t.search.clear;
+    clear.setAttribute('aria-label', t.search.clear);
 
     bar.append(icon, input, hint, clear);
     parent.appendChild(bar);
@@ -68,7 +69,7 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
         }
         bar.classList.toggle('has-value', query.length > 0);
         if (query.trim() && all.length > 0 && visible === 0) {
-            container.dataset.noResults = `No matches for "${query.trim()}"`;
+            container.dataset.noResults = t.search.noMatches(query.trim());
         } else {
             delete container.dataset.noResults;
         }
@@ -80,7 +81,7 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     function onInput() {
         const visible = apply();
         if (!input.value.trim()) return;
-        announce(visible === 0 ? 'No results' : `${visible} result${visible === 1 ? '' : 's'}`);
+        announce(t.search.results(visible));
     }
 
     function reset() {

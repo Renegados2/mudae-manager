@@ -10,6 +10,7 @@
 import { announce } from "../lib/announce.js";
 import { FILTERED_EVENT } from "../app/channels.js";
 import { GRABBED_CLASS, isTopLevelCard, rowNeighbor, topLevelCardOf, topLevelCards, visibleCards } from "./gridCards.js";
+import { t } from "../i18n/index.js";
 import "./keyboard.css";
 
 export interface GridKeyboardOptions {
@@ -46,12 +47,12 @@ export function enableGridKeyboard(container: HTMLElement, options: GridKeyboard
     const cardOfEvent = (e: Event): HTMLElement | null => isTopLevelCard(container, e.target) ? e.target : null;
 
     function deleteCard(card: HTMLElement) {
-        const name = card.dataset.itemName ?? "this item";
+        const name = card.dataset.itemName ?? t.card.fallbackName;
         const isGroup = card.dataset.itemType === "group";
         const hasCharacters = isGroup && (card.dataset.search ?? "").includes("\n");
 
         // Una categoría con personajes ya pregunta por su cuenta al pulsar su botón.
-        if (!(isGroup && hasCharacters) && !confirm(`Delete "${name}"?`)) return;
+        if (!(isGroup && hasCharacters) && !confirm(t.card.confirmDelete(name))) return;
 
         const visible = visibleCards(container);
         const index = visible.indexOf(card);
@@ -60,7 +61,7 @@ export function enableGridKeyboard(container: HTMLElement, options: GridKeyboard
         // Los personajes desaparecen al momento: el foco pasa al vecino. Las categorías se repintan
         // después y el foco se recupera con captureGridFocus.
         if (!card.isConnected) {
-            announce(`Deleted ${name}.`);
+            announce(t.card.deleted(name));
             const next = visible[index + 1] ?? visible[index - 1];
             if (next && next.isConnected) focusCard(next);
         }

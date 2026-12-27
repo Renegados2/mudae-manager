@@ -1,4 +1,5 @@
 import { announce } from "../../lib/announce.js";
+import { t } from "../../i18n/index.js";
 import "./toast.css";
 
 /** Clave de sessionStorage del aviso que se deja para la página siguiente (p. ej. el resumen de importar). */
@@ -59,8 +60,8 @@ export function showToast(message: string, duration = DEFAULT_DURATION_MS): void
     close.type = 'button';
     close.className = 'toast-close';
     close.textContent = '×';
-    close.title = 'Dismiss';
-    close.setAttribute('aria-label', 'Dismiss notification');
+    close.title = t.toast.dismiss;
+    close.setAttribute('aria-label', t.toast.dismissLabel);
 
     toast.append(text, close);
     document.body.appendChild(toast);

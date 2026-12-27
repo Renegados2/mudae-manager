@@ -1,7 +1,8 @@
 import { DashboardIDB } from "../../data/DashboardIDB.js";
 import Group from "../../domain/group.js";
 import { channelHash, notifyDataChanged } from "../../app/channels.js";
-import { characterStats, plural } from "../../domain/stats.js";
+import { characterStats, formatStats } from "../../domain/stats.js";
+import { t } from "../../i18n/index.js";
 import "./groupCard.css";
 
 /** Máximo de personajes que se dibujan en el mosaico de portada (1 y 2 arriba, 3 y 4 abajo). */
@@ -23,7 +24,7 @@ export class GroupCard {
         const group = this.group
         const stats = characterStats(group.characters ?? [])
         const count = stats.characters
-        const summary = `${plural(count, 'character')} · ${stats.kakera.toLocaleString()} kakera`
+        const summary = formatStats(stats)
 
         const card = document.createElement('div')
         card.className = "group-card"
@@ -36,7 +37,7 @@ export class GroupCard {
         }
         card.dataset.itemName = group.name
         // El foco y el rol de lista los gestiona la cuadrícula (gridKeyboard); Espacio queda para "agarrar".
-        card.setAttribute('aria-label', `Category ${group.name}, ${plural(count, 'character')}, ${stats.kakera.toLocaleString()} kakera. Enter to open.`)
+        card.setAttribute('aria-label', t.category.cardLabel(group.name, summary))
 
         const shell = document.createElement('div')
         shell.className = "group-card-shell"
@@ -44,9 +45,9 @@ export class GroupCard {
         const deleteButton = document.createElement('button')
         deleteButton.type = 'button'
         deleteButton.className = 'delButton'
-        deleteButton.textContent = 'Delete'
+        deleteButton.textContent = t.card.delete
         deleteButton.tabIndex = -1
-        deleteButton.setAttribute('aria-label', `Delete category ${group.name}`)
+        deleteButton.setAttribute('aria-label', t.category.delete(group.name))
 
         const info = document.createElement('div')
         info.className = 'group-info'
@@ -78,7 +79,7 @@ export class GroupCard {
             e.stopPropagation()
             if (group.id === undefined) return
             // Borrar una categoría borra también los personajes que contiene.
-            if (count > 0 && !confirm(`Delete "${group.name}" and its ${count} character${count === 1 ? '' : 's'}?`)) return
+            if (count > 0 && !confirm(t.category.confirmDelete(group.name, count))) return
             try {
                 await this.dashboardIDB.deleteGroup(group.id)
             } catch (err) {

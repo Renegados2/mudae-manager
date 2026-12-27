@@ -1,8 +1,9 @@
-import { database, debug, error } from "../env.js";
+import { database, debug } from "../env.js";
+import { t } from "../i18n/index.js";
 import { upgradeDatabase } from "./schema.js";
 
 if (!window.indexedDB) {
-    window.alert(error.indexedDBNotSupported);
+    window.alert(t.errors.noIndexedDB);
 }
 
 let dbInstance: IDBDatabase | null = null;
@@ -18,7 +19,7 @@ export function getDatabase(): Promise<IDBDatabase> {
 
         request.onerror = (event: Event) => {
             const target = event.target as IDBOpenDBRequest;
-            alert("Database error: " + target.error);
+            alert(t.errors.database(target.error));
             reject(target.error);
         };
 

@@ -16,6 +16,7 @@ import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { showQueuedToast } from "../components/toast/toast.js";
+import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
 
 const cardContainerID = 'character-card-container'
@@ -28,7 +29,7 @@ const characterCardContainer: HTMLDivElement = document.getElementById(cardConta
 const pageTitle = document.querySelector<HTMLElement>('.page-title')
 const pageSubtitle = document.querySelector<HTMLElement>('.page-subtitle')
 
-const HOME_TITLE = pageTitle?.textContent ?? 'Characters'
+const HOME_TITLE = pageTitle?.textContent ?? ''
 const HOME_DOCUMENT_TITLE = document.title
 
 let disposeView: (() => void) | null = null
@@ -42,7 +43,7 @@ function updateSubtitle() {
     const query = document.querySelector<HTMLInputElement>('.search-input')?.value.trim() ?? ''
     if (query && characterCardContainer.getAttribute('aria-busy') !== 'true') {
         const total = topLevelCards(characterCardContainer).length
-        pageSubtitle.textContent = `${visibleCards(characterCardContainer).length.toLocaleString()} of ${total.toLocaleString()} shown`
+        pageSubtitle.textContent = t.search.shown(visibleCards(characterCardContainer).length, total)
     } else {
         pageSubtitle.textContent = baseSubtitle
     }
@@ -51,29 +52,29 @@ function updateSubtitle() {
 /** `M` sobre un personaje: elige una categoría (o el dashboard global, si estamos en un canal) y lo mueve ahí. */
 async function moveToCategory(card: HTMLElement, fromGroupId: number | null) {
     const id = Number(card.dataset.itemId)
-    const name = card.dataset.itemName ?? 'character'
+    const name = card.dataset.itemName ?? t.card.fallbackName
     const groups = (await dashboardDao.getAll()).filter((i): i is Group => i.type === "group" && i.id !== fromGroupId)
 
     const options: PickerOption[] = groups.map(g => ({ id: g.id!, label: g.name }))
-    if (fromGroupId !== null) options.unshift({ id: null, label: 'Characters (dashboard)' })
+    if (fromGroupId !== null) options.unshift({ id: null, label: t.move.toCollection })
     if (options.length === 0) {
-        announce('There are no categories yet. Create one with the + button in the sidebar.')
+        announce(t.move.noCategories)
         return
     }
 
-    const choice = await openCategoryPicker(`Move ${name} to…`, options)
+    const choice = await openCategoryPicker(t.move.toCategory(name), options)
     if (!choice) return
-    await moveAndAnnounce(id, fromGroupId, choice.id, name, choice.id === null ? 'the dashboard' : choice.label)
+    await moveAndAnnounce(id, fromGroupId, choice.id, name, choice.id === null ? t.move.collection : choice.label)
 }
 
 /** Mueve un personaje entre dashboard y categorías, lo anuncia y repinta (tecla `M` y soltar en una categoría). */
 async function moveAndAnnounce(id: number, fromGroupId: number | null, toGroupId: number | null, name: string, targetLabel: string) {
     try {
         await moveCharacter(dashboardDao, id, fromGroupId, toGroupId)
-        announce(`Moved ${name} to ${targetLabel}.`)
+        announce(t.move.moved(name, targetLabel))
     } catch (err) {
         console.error("No se pudo mover el personaje:", err)
-        announce(`Could not move ${name}.`)
+        announce(t.move.failed(name))
     }
     notifyDataChanged()
 }
@@ -86,10 +87,10 @@ async function moveFromMenu(card: HTMLElement, position: number, total: number, 
     const name = card.dataset.itemName ?? 'item'
     try {
         await reorder(Number(card.dataset.itemId), position)
-        announce(`Moved ${name} to position ${position.toLocaleString()} of ${total.toLocaleString()}.`)
+        announce(t.move.movedToPosition(name, position, total))
     } catch (err) {
         console.error("No se pudo mover la card:", err)
-        announce(`Could not move ${name}.`)
+        announce(t.move.failed(name))
     }
     notifyDataChanged()
 }
@@ -154,10 +155,11 @@ async function render() {
 
     if (group) {
         characterCardContainer.dataset.view = 'channel'
+        characterCardContainer.dataset.empty = t.category.empty
         characterCardContainer.dataset.groupId = String(group.id)
         if (pageTitle) pageTitle.textContent = `# ${group.name}`
-        baseSubtitle = `${formatStats(characterStats(group.characters ?? []))} · drag to reorder`
-        document.title = `# ${group.name} | Mudae Manager`
+        baseSubtitle = t.collection.categorySubtitle(formatStats(characterStats(group.characters ?? [])))
+        document.title = t.collection.categoryTitle(group.name)
 
         renderGroupCharacters(group, characterCardContainer, async (characterId) => {
             // Un personaje de categoría no es un item top-level: se saca de la categoría y luego se borra.
@@ -168,7 +170,7 @@ async function render() {
         const reorder: ReorderHandler = (id, newPosition) => dashboardDao.changePositionInGroup(group.id!, id, newPosition)
         const disposeDrag = enableDragSort(characterCardContainer, reorder)
         const disposeKeys = enableGridKeyboard(characterCardContainer, {
-            label: `Characters in ${group.name}`,
+            label: t.collection.categoryListLabel(group.name),
             onMoveToCategory: (card) => { void moveToCategory(card, group.id!) },
             onBack: () => { location.hash = '' },
         })
@@ -179,6 +181,7 @@ async function render() {
         restoreFocus(previousView === group.id ? 'same' : 'first')
     } else {
         characterCardContainer.dataset.view = 'home'
+        characterCardContainer.dataset.empty = `${t.collection.emptyTitle}. ${t.collection.emptyLink}${t.collection.emptyText}`
         delete characterCardContainer.dataset.groupId
         if (pageTitle) pageTitle.textContent = HOME_TITLE
         baseSubtitle = formatStats(collectionStats(items))
@@ -197,7 +200,7 @@ async function render() {
         const reorder: ReorderHandler = (id, newPosition) => dashboardDao.changePosition(id, newPosition)
         const disposeDrag = enableDragSort(characterCardContainer, reorder)
         const disposeKeys = enableGridKeyboard(characterCardContainer, {
-            label: 'Characters and categories',
+            label: t.collection.listLabel,
             onMoveToCategory: (card) => { void moveToCategory(card, null) },
         })
         const disposeMenu = enableCardMenu(characterCardContainer, (card, position, total) =>
@@ -219,7 +222,7 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
     e.preventDefault()
     const nameOfItem = (id: number, fallback: string) =>
         characterCardContainer.querySelector<HTMLElement>(`[data-item-id="${id}"]`)?.dataset.itemName ?? fallback
-    void moveAndAnnounce(drop.id, drop.groupId, into, nameOfItem(drop.id, 'character'), nameOfItem(into, 'the category'))
+    void moveAndAnnounce(drop.id, drop.groupId, into, nameOfItem(drop.id, 'character'), nameOfItem(into, t.category.fallbackName))
 })
 // La búsqueda filtra sin repintar: el subtítulo pasa a "X of Y" (y vuelve a los totales al vaciarla).
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)

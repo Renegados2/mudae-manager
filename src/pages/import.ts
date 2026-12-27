@@ -5,12 +5,13 @@ import DashboardItem from "../domain/dashboardItem.js";
 import { parseRawInputCharacters } from "../domain/parser.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
+import { t } from "../i18n/index.js";
 import { queueToast } from "../components/toast/toast.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
 
-const DASHBOARD_URL = "index.html"
+const DASHBOARD_URL = "/"
 const MIN_LOADING_MS = 700      // para que la animación se vea aunque la importación sea instantánea
 const SUCCESS_HOLD_MS = 1800    // tiempo con el check y el resumen visibles antes de redirigir
 const LEAVE_MS = 250            // fundido de salida del panel
@@ -23,10 +24,10 @@ const importPanel = document.querySelector<HTMLElement>('.import-panel')
 type ImportState = 'idle' | 'loading' | 'success' | 'error'
 
 const LABELS: Record<ImportState, string> = {
-    idle: importButton.textContent?.trim() || 'Add characters',
-    loading: 'Importing…',
-    success: 'Imported',
-    error: 'Add characters',
+    idle: t.import.submit,
+    loading: t.import.loading,
+    success: t.import.success,
+    error: t.import.submit,
 }
 
 // El botón pasa a tener spinner + check + etiqueta; el estado se pinta con data-state (ver import.css).
@@ -85,11 +86,9 @@ async function fail(message: string, startedAt: number) {
 /** "12 new, 3 already in your collection" · "Nothing new: all 15 were already in your collection" */
 function summarize(added: number, parsed: number): string {
     const skipped = parsed - added
-    if (added === 0) return parsed === 1
-        ? 'Nothing new: it was already in your collection'
-        : `Nothing new: all ${parsed.toLocaleString()} were already in your collection`
-    if (skipped <= 0) return `${added.toLocaleString()} new character${added === 1 ? '' : 's'}`
-    return `${added.toLocaleString()} new, ${skipped.toLocaleString()} already in your collection`
+    if (added === 0) return t.import.nothingNew(parsed)
+    if (skipped <= 0) return t.import.added(added)
+    return t.import.partial(added, skipped)
 }
 
 async function importButtonClick() {
@@ -105,7 +104,7 @@ async function importButtonClick() {
         if (debug) console.log(characters);
 
         if (characters.length === 0) {
-            await fail('No characters found. Paste the $mmiks output first.', startedAt)
+            await fail(t.import.noCharacters, startedAt)
             return
         }
 
@@ -119,7 +118,7 @@ async function importButtonClick() {
 
         const summary = summarize(added, characters.length)
         // Se guarda ya para el aviso del dashboard: así llega aunque el usuario se vaya antes de la redirección.
-        queueToast(added > 0 ? `Import complete: ${summary}.` : `${summary}.`)
+        queueToast(added > 0 ? t.import.complete(summary) : `${summary}.`)
 
         await waitMinimum(startedAt)
         // .import-status ya es una región aria-live: el lector de pantalla lee el resumen desde ahí.
@@ -132,7 +131,7 @@ async function importButtonClick() {
         location.assign(DASHBOARD_URL)
     } catch (err) {
         console.error("Import failed:", err)
-        await fail('Import failed. Nothing was saved; check the console for details.', startedAt)
+        await fail(t.import.failed, startedAt)
     }
 }
 

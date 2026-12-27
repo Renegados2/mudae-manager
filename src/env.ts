@@ -1,9 +1,5 @@
 import DatabaseConfig from "./data/databaseConfig.js";
 
-export const error = {
-    indexedDBNotSupported: "Su navegador no soporta una versión estable de indexedDB. Las características de la app no estarán disponibles."
-}
-
 export const database: DatabaseConfig = {
     name: "MudaeManager",
     tables: [

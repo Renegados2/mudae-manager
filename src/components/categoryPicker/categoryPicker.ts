@@ -1,4 +1,5 @@
 import { matchesQuery } from "../../domain/search.js";
+import { t } from "../../i18n/index.js";
 import "./categoryPicker.css";
 
 export interface PickerOption {
@@ -30,7 +31,7 @@ export function openCategoryPicker(title: string, options: PickerOption[]): Prom
         const input = document.createElement('input');
         input.className = 'picker-input';
         input.type = 'text';
-        input.placeholder = 'Type to filter';
+        input.placeholder = t.picker.filter;
         input.autocomplete = 'off';
         input.spellcheck = false;
         input.setAttribute('role', 'combobox');
@@ -45,7 +46,7 @@ export function openCategoryPicker(title: string, options: PickerOption[]): Prom
 
         const empty = document.createElement('p');
         empty.className = 'picker-empty';
-        empty.textContent = 'No matches';
+        empty.textContent = t.picker.empty;
         empty.hidden = true;
 
         dialog.append(heading, input, list, empty);

@@ -1,4 +1,5 @@
 import { GRABBED_CLASS, isTopLevelCard, nameOf, topLevelCardOf, topLevelCards } from "../../grid/gridCards.js";
+import { t } from "../../i18n/index.js";
 import "./cardMenu.css";
 
 /** Mueve `card` a `position` (1..`total`, contando toda la colección aunque la búsqueda esté filtrando). */
@@ -38,9 +39,9 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
         button.className = 'card-menu-btn';
         button.tabIndex = -1; // con teclado se abre con `.` desde la card (la cuadrícula es una sola parada de Tab)
         button.textContent = '⋯';
-        button.title = 'Move…';
+        button.title = t.move.button;
         button.setAttribute('aria-haspopup', 'menu');
-        button.setAttribute('aria-label', `Move ${nameOf(card)}…`);
+        button.setAttribute('aria-label', t.move.label(nameOf(card)));
         shell.appendChild(button);
     };
 
@@ -79,7 +80,7 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
         const el = document.createElement('div');
         el.className = 'card-menu';
         el.setAttribute('role', 'menu');
-        el.setAttribute('aria-label', `Move ${nameOf(card)} (position ${position.toLocaleString()} of ${total.toLocaleString()})`);
+        el.setAttribute('aria-label', t.move.menuLabel(nameOf(card), position, total));
 
         const item = (label: string, disabled: boolean, action: () => void) => {
             const b = document.createElement('button');
@@ -92,9 +93,9 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
             return b;
         };
         el.append(
-            item('Move to top', position <= 1, () => { void move(card, 1); }),
-            item('Move to position…', total <= 1, () => askPosition(el, card)),
-            item('Move to bottom', position >= total, () => { void move(card, total); }),
+            item(t.move.top, position <= 1, () => { void move(card, 1); }),
+            item(t.move.toPosition, total <= 1, () => askPosition(el, card)),
+            item(t.move.bottom, position >= total, () => { void move(card, total); }),
         );
 
         el.addEventListener('keydown', (e) => {
@@ -122,7 +123,7 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
     function askPosition(el: HTMLElement, card: HTMLElement) {
         const { position, total } = positionOf(card);
         el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-label', `Move ${nameOf(card)} to position`);
+        el.setAttribute('aria-label', t.move.positionDialog(nameOf(card)));
 
         const form = document.createElement('form');
         form.className = 'card-menu-form';
@@ -130,7 +131,7 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
 
         const label = document.createElement('label');
         label.className = 'card-menu-label';
-        label.textContent = `Position (1–${total.toLocaleString()})`;
+        label.textContent = t.move.positionField(total);
         const input = document.createElement('input');
         input.type = 'number';
         input.className = 'card-menu-input';
@@ -149,7 +150,7 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
         const submit = document.createElement('button');
         submit.type = 'submit';
         submit.className = 'card-menu-submit';
-        submit.textContent = 'Move';
+        submit.textContent = t.move.submit;
 
         form.append(label, error, submit);
         form.addEventListener('submit', (e) => {
@@ -157,7 +158,7 @@ export function enableCardMenu(container: HTMLElement, onMove: MoveHandler): () 
             const target = parsePosition(input.value, total);
             if (target === null) {
                 input.setAttribute('aria-invalid', 'true');
-                error.textContent = `Enter a whole number from 1 to ${total.toLocaleString()}.`;
+                error.textContent = t.move.invalidPosition(total);
                 input.focus();
                 return;
             }

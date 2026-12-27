@@ -1,48 +1,6 @@
 import { isTypingTarget } from "../../lib/keys.js";
+import { t } from "../../i18n/index.js";
 import "./shortcutsHelp.css";
-
-interface ShortcutGroup {
-    title: string;
-    items: [keys: string, action: string][];
-}
-
-export const SHORTCUTS: ShortcutGroup[] = [
-    {
-        title: 'Global',
-        items: [
-            ['Ctrl K  or  /', 'Focus the search'],
-            ['?', 'Show this cheat sheet'],
-        ],
-    },
-    {
-        title: 'Search',
-        items: [
-            ['Enter  or  ↓', 'Jump to the first result'],
-            ['Esc', 'Clear the search, then leave it'],
-        ],
-    },
-    {
-        title: 'Cards',
-        items: [
-            ['← → ↑ ↓', 'Move between cards'],
-            ['Home  End', 'First / last card'],
-            ['Enter', 'Open a category'],
-            ['M', 'Move a character to a category'],
-            ['.  or  Menu key', 'Move menu: to top, to a position, to bottom'],
-            ['Delete', 'Delete the card (asks first)'],
-            ['Esc', 'Back to the dashboard (inside a category)'],
-        ],
-    },
-    {
-        title: 'Reorder',
-        items: [
-            ['Space', 'Grab the focused card'],
-            ['← → ↑ ↓', 'Move the grabbed card'],
-            ['Space  or  Enter', 'Drop it and save'],
-            ['Esc', 'Cancel and put it back'],
-        ],
-    },
-];
 
 /** Botón "Keyboard shortcuts" en `parent` (el pie de la barra lateral) y atajo `?` que abre la chuleta. */
 export function mountShortcutsHelp(parent: HTMLElement | null): HTMLButtonElement | null {
@@ -58,7 +16,7 @@ export function mountShortcutsHelp(parent: HTMLElement | null): HTMLButtonElemen
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'shortcuts-btn';
-    button.textContent = 'Keyboard shortcuts';
+    button.textContent = t.shortcuts.title;
     button.addEventListener('click', showShortcutsDialog);
     parent.appendChild(button);
     return button;
@@ -69,14 +27,14 @@ export function showShortcutsDialog(): HTMLDialogElement {
 
     const dialog = document.createElement('dialog');
     dialog.className = 'shortcuts-dialog';
-    dialog.setAttribute('aria-label', 'Keyboard shortcuts');
+    dialog.setAttribute('aria-label', t.shortcuts.title);
 
     const title = document.createElement('h2');
     title.className = 'shortcuts-title';
-    title.textContent = 'Keyboard shortcuts';
+    title.textContent = t.shortcuts.title;
     dialog.appendChild(title);
 
-    for (const group of SHORTCUTS) {
+    for (const group of t.shortcuts.groups) {
         const section = document.createElement('section');
         section.className = 'shortcuts-group';
         const heading = document.createElement('h3');
@@ -98,7 +56,7 @@ export function showShortcutsDialog(): HTMLDialogElement {
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'shortcuts-close';
-    close.textContent = 'Close';
+    close.textContent = t.close;
     close.addEventListener('click', () => dialog.close());
     dialog.appendChild(close);
 

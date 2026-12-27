@@ -19,6 +19,9 @@ Todo el código está en `src/`. El plan por fases y las reglas entre capas: htt
 
 - `pages/dashboard.ts`: dashboard. Router por hash: vacío = dashboard global, `#channel-<id>` = categoría. `render()` repinta todo y descarta renders obsoletos con un token (esqueletos de carga solo en la primera carga y al cambiar de vista). Cualquier cambio de datos termina en `notifyDataChanged()` (`app/channels.ts`), que provoca el repintado. También atiende soltar un personaje en el centro de una categoría (`mudae:drag-drop` con `intoGroupId`) y las acciones del menú `⋯`.
 - `pages/import.ts`: página de importar (máquina de estados idle/loading/success/error y redirección).
+- `i18n/en.ts`: todos los textos visibles; el código usa `t` (`i18n/index.ts`) y los HTML, `{{clave}}` de `en.html`, que `vite.config.ts` rellena al compilar. No escribir textos sueltos en los componentes.
+- `components/sidebar/sidebar.ts`: barra lateral de todas las páginas, insertada al compilar con `{{sidebar}}`. `styles/layout.css` lleva los estilos comunes. Los enlaces internos van a `/` e `/import`, sin `.html`.
+- SEO: descripción y etiqueta canónica en cada HTML, `404.html`, `public/robots.txt` y `public/sitemap.xml` (una página nueva se añade ahí y en `vite.config.ts`).
 - `data/`: acceso a IndexedDB (`DashboardIDB`). `DashboardItem = Character | Group`; los personajes de una categoría viven dentro de `group.characters[]`, no como items de primer nivel. `changePosition` ya no reescribe toda la colección: en una sola transacción lee por el índice `by_position` y escribe solo el rango entre la posición antigua y la nueva (si encuentra huecos de datos antiguos, renumera todo una vez; `delete` ya sube un puesto a los que van detrás). `changePositionInGroup` reescribe el grupo en una sola escritura. Ambas ajustan la posición a 1..N y no escriben nada si no cambia.
 - `components/`: cada componente tiene su `.ts` y su `.css` (importado desde el `.ts`): `characterCard`, `groupCard` (portada en mosaico), `sidebarChannels` (categorías como `# canal`, con contador; destino de soltar personajes), `searchBar`, `sortCommandDialog`, `categoryPicker`, `shortcutsHelp`, `cardMenu` (menú `⋯` / tecla `.`: Move to top, Move to position…, Move to bottom), `toast` (aviso breve; el resumen de importar llega por sessionStorage).
 - `grid/` (arrastre, teclado y pintado), `domain/` (`stats`, `sortCommand`, `search`, `parser`), `app/` (`moveCharacter`, `channels`) y `lib/` (`announce`, `keys`):
@@ -44,7 +47,7 @@ Todo el código está en `src/`. El plan por fases y las reglas entre capas: htt
 
 ## Convenciones y trampas
 
-- **Saltos de línea**: casi todos los `.ts` y los HTML están en CRLF; `tests/` en LF; los CSS varían (`dashboard.css` y `groupCard.css` CRLF; `base.css`, `import.css` y `characterCard.css` mezclan; el resto LF). Conserva los de cada archivo al editar (no normalices).
+- **Saltos de línea**: casi todos los `.ts` y los HTML están en CRLF; `tests/` en LF; los CSS varían. Conserva los de cada archivo al editar (no normalices).
 - **`dist/` y git**: `dist/` no se sube; Cloudflare compila al publicar.
 - `src/env.ts` tiene `debug = false`.
 - Texto del usuario/personaje: se pinta con `textContent`, nunca con `innerHTML`, para evitar inyección (`CharacterCard` es la excepción heredada: no interpolar ahí datos nuevos sin escapar).

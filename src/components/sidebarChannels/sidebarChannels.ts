@@ -4,7 +4,7 @@ import { channelHash, currentChannelId, notifyDataChanged, onDataChanged } from 
 import { DRAG_DROP_EVENT, DRAG_END_EVENT, DRAG_MOVE_EVENT, DragDetail, DropDetail } from "../../grid/dragSort.js";
 import { containsPoint } from "../../grid/dropZone.js";
 import { moveCharacter } from "../../app/moveCharacter.js";
-import { plural } from "../../domain/stats.js";
+import { t } from "../../i18n/index.js";
 import "./sidebarChannels.css";
 
 /**
@@ -20,7 +20,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
 
     const dao = new DashboardIDB();
     const onIndex = document.getElementById('character-card-container') !== null;
-    const home = nav.querySelector<HTMLAnchorElement>('a.nav-item[href="index.html"]');
+    const home = nav.querySelector<HTMLAnchorElement>('a.nav-item[href="/"]');
 
     const section = document.createElement('div');
     section.className = 'channel-section';
@@ -28,13 +28,13 @@ export function mountChannelList(nav: HTMLElement | null): void {
     head.className = 'channel-section-head';
     const heading = document.createElement('p');
     heading.className = 'nav-section';
-    heading.textContent = 'Categories';
+    heading.textContent = t.category.heading;
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'channel-add';
     add.textContent = '+';
-    add.title = 'Create category';
-    add.setAttribute('aria-label', 'Create category');
+    add.title = t.category.create;
+    add.setAttribute('aria-label', t.category.create);
     head.append(heading, add);
     const list = document.createElement('div');
     list.className = 'channel-list';
@@ -108,7 +108,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
     function renderChannel(group: Group): HTMLAnchorElement {
         const link = document.createElement('a');
         link.className = 'nav-item channel-item';
-        link.href = (onIndex ? '' : 'index.html') + channelHash(group.id!);
+        link.href = (onIndex ? '' : '/') + channelHash(group.id!);
         link.dataset.channelId = String(group.id);
         link.title = group.name;
 
@@ -125,7 +125,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
         counter.textContent = characters.toLocaleString();
         counter.dataset.count = String(characters);
         counter.setAttribute('aria-hidden', 'true');
-        link.setAttribute('aria-label', `${group.name}, ${plural(characters, 'character')}`);
+        link.setAttribute('aria-label', t.category.linkLabel(group.name, characters));
         link.append(hash, name, counter);
         return link;
     }
@@ -158,13 +158,17 @@ export function mountChannelList(nav: HTMLElement | null): void {
         input.className = 'channel-input';
         input.type = 'text';
         input.maxLength = 60;
-        input.placeholder = 'new-category';
-        input.setAttribute('aria-label', 'Category name');
+        input.placeholder = t.category.placeholder;
+        input.setAttribute('aria-label', t.category.name);
         row.append(hash, input);
         list.after(row);
         input.focus();
 
-        const cancel = () => row.remove();
+        // Quitar la fila le quita el foco al campo: sin soltar antes el `blur`, se borraría dos veces y fallaría.
+        const cancel = () => {
+            input.removeEventListener('blur', cancel);
+            row.remove();
+        };
 
         input.addEventListener('input', () => { input.classList.remove('is-invalid'); input.title = ''; });
         input.addEventListener('keydown', async (e) => {
@@ -176,13 +180,14 @@ export function mountChannelList(nav: HTMLElement | null): void {
             if (!name) return cancel();
             try {
                 const id = await dao.createGroup(name);
-                row.remove();
+                cancel();
                 notifyDataChanged();
                 if (onIndex) location.hash = channelHash(id);
-                else location.href = 'index.html' + channelHash(id);
+                else location.href = '/' + channelHash(id);
             } catch (err) {
                 input.classList.add('is-invalid');
-                input.title = err instanceof Error ? err.message : String(err);
+                input.title = t.category.createFailed;
+                console.error("sidebarChannels: no se pudo crear la categoría:", err);
             }
         });
         input.addEventListener('blur', cancel);
