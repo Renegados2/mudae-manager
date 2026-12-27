@@ -50,7 +50,7 @@ Todo el código está en `src/`. El plan por fases y las reglas entre capas: htt
 - **Borrar una categoría borra sus personajes**. Todo borrado se puede deshacer; solo piden confirmación las categorías y colecciones con personajes, y borrar varios a la vez.
 - **Búsqueda**: el texto buscado debe estar contenido en el nombre; una categoría también aparece por los nombres de sus personajes.
 - **Teclado**: `Espacio` agarra una tarjeta, `Enter` abre una categoría, `.` (o la tecla de menú) abre el menú de mover. No usar `Alt`+flechas (chocan con Atrás/Adelante del navegador).
-- **Orden automático**: se aplica una vez a la vista abierta; los personajes se reparten los puestos que ya ocupaban y las categorías no se mueven. Se puede deshacer (`restoreOrder`).
+- **Orden automático**: se aplica una vez a la vista abierta; por defecto los personajes se reparten los puestos que ya ocupaban y las categorías no se mueven; `SortOptions` permite ordenarlas también. Se puede deshacer (`restoreOrder`).
 - **Posiciones**: de primer nivel, consecutivas desde 1. El menú de mover cuenta la posición en la colección completa aunque la búsqueda esté filtrando.
 
 ## Convenciones y trampas

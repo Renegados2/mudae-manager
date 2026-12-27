@@ -2,13 +2,16 @@
 // Riesgo que cubre: mover, ordenar o deshacer muchos personajes a la vez pierde alguno, desordena la colección o mueve las categorías.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { deleteItems, moveCharacters, moveItem, restoreOrder, restoreRemoved, sortCharacters } from "../../src/domain/operations.ts";
+import { deleteItems, moveCharacters, moveItem, restoreOrder, restoreRemoved, sortItems } from "../../src/domain/operations.ts";
 
 const character = (id, name, kakera = 1) => ({ id, name, kakera, imgUrl: "x" });
 const top = (id, name, kakera) => ({ type: "character", ...character(id, name, kakera) });
 const group = (id, name, ...characters) => ({ type: "group", id, name, characters: characters.map((c, i) => ({ ...c, position: i + 1 })) });
 /** "A", "favs(X,Y)", … en orden. */
 const shape = (items) => items.map(i => i.type === "group" ? `${i.name}(${i.characters.map(c => c.name)})` : i.name);
+
+const by = (key, descending, categories = "keep", inside = false) => ({ by: key, descending, categories, inside });
+const KAKERA = by("kakera", true);
 
 const before = [
     top(1, "b", 10), top(2, "Á", 30),
@@ -41,21 +44,37 @@ test("borrar varios y deshacer los devuelve todos a su sitio", () => {
 });
 
 test("ordenar deja las categorías en su puesto y respeta los empates", () => {
-    assert.deepEqual(shape(sortCharacters(before, null, "kakera")), ["Á", "a10", "favs(Z,Y,X)", "C", "b", "a9"]);
-    assert.deepEqual(shape(sortCharacters(before, null, "name")), ["Á", "a9", "favs(Z,Y,X)", "a10", "b", "C"]);
-    const inside = sortCharacters(before, 3, "kakera");
+    assert.deepEqual(shape(sortItems(before, null, KAKERA)), ["Á", "a10", "favs(Z,Y,X)", "C", "b", "a9"]);
+    assert.deepEqual(shape(sortItems(before, null, by("name", false))), ["Á", "a9", "favs(Z,Y,X)", "a10", "b", "C"]);
+    const inside = sortItems(before, 3, KAKERA);
     assert.deepEqual(shape(inside), ["b", "Á", "favs(Y,Z,X)", "C", "a10", "a9"]);
     assert.deepEqual(inside[2].characters.map(c => c.position), [1, 2, 3]);
     assert.equal(inside[0], before[0]); // lo que no cambia es el mismo objeto
 });
 
 test("deshacer el orden recupera el anterior y respeta lo que cambió después", () => {
-    const sorted = sortCharacters(before, null, "kakera");
-    assert.deepEqual(shape(restoreOrder(sorted, before, null)), shape(before));
-    const inside = sortCharacters(before, 3, "kakera");
-    assert.deepEqual(shape(restoreOrder(inside, before, 3)), shape(before));
+    const sorted = sortItems(before, null, KAKERA);
+    assert.deepEqual(shape(restoreOrder(sorted, before, null, KAKERA)), shape(before));
+    const inside = sortItems(before, 3, KAKERA);
+    assert.deepEqual(shape(restoreOrder(inside, before, 3, KAKERA)), shape(before));
 
     // Después: uno entra en la categoría, la categoría pasa al principio y se importa uno nuevo.
     const later = [...moveItem(moveCharacters(sorted, [2], null, 3), 3, 1), top(9, "New")];
-    assert.deepEqual(shape(restoreOrder(later, before, null)), ["favs(Z,Y,X,Á)", "b", "C", "a10", "a9", "New"]);
+    assert.deepEqual(shape(restoreOrder(later, before, null, KAKERA)), ["favs(Z,Y,X,Á)", "b", "C", "a10", "a9", "New"]);
+});
+
+test("las categorías se ordenan con los personajes, delante o detrás, y se puede deshacer", () => {
+    const items = [...before, group(7, "Ab", character(21, "P", 15), character(22, "Q", 10))];
+    const cases = [
+        [by("kakera", true, "mixed"), ["favs(Z,Y,X)", "Á", "a10", "Ab(P,Q)", "C", "b", "a9"]],
+        [by("kakera", false, "mixed"), ["a9", "b", "C", "Ab(P,Q)", "Á", "a10", "favs(Z,Y,X)"]],
+        [by("name", true, "first"), ["favs(Z,Y,X)", "Ab(P,Q)", "C", "b", "a10", "a9", "Á"]],
+        [by("name", false, "last", true), ["Á", "a9", "a10", "b", "C", "Ab(P,Q)", "favs(X,Y,Z)"]],
+        [by("kakera", false, "keep", true), ["a9", "b", "favs(Z,X,Y)", "C", "Á", "a10", "Ab(Q,P)"]],
+    ];
+    for (const [options, expected] of cases) {
+        const sorted = sortItems(items, null, options);
+        assert.deepEqual(shape(sorted), expected);
+        assert.deepEqual(shape(restoreOrder(sorted, items, null, options)), shape(items));
+    }
 });

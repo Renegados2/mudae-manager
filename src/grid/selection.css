@@ -98,7 +98,7 @@ body:has(.select-bar) .toast {
   bottom: 96px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1100px) {
   /* Cabecera: título y Sort command arriba; búsqueda, Select y Sort by… debajo */
   .content-header .header-btn {
     order: 4;
@@ -109,7 +109,9 @@ body:has(.select-bar) .toast {
   .content-header .header-btn + .sort-command-btn {
     margin-left: auto;
   }
+}
 
+@media (max-width: 720px) {
   .select-bar {
     margin: 0 8px 8px;
     bottom: 8px;

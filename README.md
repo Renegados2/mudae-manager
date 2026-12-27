@@ -131,7 +131,7 @@ Todo borrado, de un personaje, una categoría o una colección, se puede **desha
 - Cerca del borde superior o inferior de la ventana la página hace **scroll sola**, más rápido cuanto más cerca.
 - Sobre una **categoría**: el 40 % central de su tarjeta mete el personaje dentro (tras un instante, para que pasar por encima no lo active); los bordes reordenan. Una categoría no entra en otra.
 - **Sin arrastrar:** el botón `⋯` de la tarjeta (o la tecla `.`) abre *Move to top*, *Move to position…*, *Move to bottom* y, en un personaje, *Move to category…*. La posición es la de la colección completa aunque la búsqueda esté filtrando.
-- **Automático:** *Sort by…* ordena una vez los personajes de la vista abierta, por kakera (de mayor a menor) o por nombre. Las categorías se quedan en su puesto. Sustituye tu orden manual, pero *Undo* lo recupera mientras se ve el aviso.
+- **Automático:** *Sort by…* ordena una vez la vista abierta por kakera o por nombre, en ascendente o descendente. Tú eliges si las categorías se quedan en su puesto, se ordenan con los personajes (por su kakera total o su nombre) o van al principio o al final, y si se ordena también dentro de ellas. Sustituye tu orden manual, pero *Undo* lo recupera mientras se ve el aviso.
 - Con `prefers-reduced-motion` no hay animaciones: solo el cambio de orden.
 
 ## ✅ Seleccionar varios

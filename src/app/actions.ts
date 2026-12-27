@@ -6,7 +6,7 @@ import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
     createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, restoreOrder, restoreRemoved,
-    sortCharacters, SortKey,
+    sortItems, SortOptions,
 } from "../domain/operations.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
@@ -219,21 +219,21 @@ export async function chooseCategory(ids: readonly number[], name: string, fromG
 
 // ---- ordenar
 
-/** Ordena una vez los personajes de la vista abierta. Sustituye el orden manual, así que se puede deshacer. */
-export async function sortView(groupId: number | null, by: SortKey): Promise<void> {
+/** Ordena una vez la vista abierta. Sustituye el orden manual, así que se puede deshacer. */
+export async function sortView(groupId: number | null, options: SortOptions): Promise<void> {
     try {
         const collectionId = (await openCollection()).current.id;
         let before: DashboardItem[] = [];
         const after = await update(collectionId, items => {
             before = items;
-            return sortCharacters(items, groupId, by);
+            return sortItems(items, groupId, options);
         });
-        const previous = cardsIn(before, groupId);
-        if (cardsIn(after, groupId).every((c, i) => c.id === previous[i].id)) {
-            showToast(t.autoSort.unchanged[by]);
+        const criterion = t.autoSort.criterion(t.autoSort.by[options.by], t.autoSort.directions[options.by][options.descending ? "descending" : "ascending"]);
+        if (after.every((item, i) => item === before[i])) { // lo que no cambia es el mismo objeto
+            showToast(t.autoSort.unchanged(criterion));
         } else {
-            const undo = () => update(collectionId, current => restoreOrder(current, before, groupId));
-            offerUndo(t.autoSort.done[by], undo, t.autoSort.restored, t.autoSort.restoreFailed);
+            const undo = () => update(collectionId, current => restoreOrder(current, before, groupId, options));
+            offerUndo(t.autoSort.done(criterion), undo, t.autoSort.restored, t.autoSort.restoreFailed);
         }
     } catch (err) {
         console.error("No se pudo ordenar:", err);

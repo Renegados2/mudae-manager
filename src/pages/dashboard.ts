@@ -218,7 +218,7 @@ mountSelection(document.querySelector<HTMLElement>('.content-header'), character
     onMove: (ids) => chooseCategory(ids, t.characters(ids.length), paintedGroupId()),
     onDelete: (ids) => deleteCharacters(ids, paintedGroupId()),
 })
-mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (by) => sortView(paintedGroupId(), by))
+mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))
 mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
