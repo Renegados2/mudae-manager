@@ -1,3 +1,6 @@
+/* Capa por encima de base.css y por debajo de los componentes (ver base.css). */
+@layer base, layout;
+@layer layout {
 .app-shell {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -208,4 +211,5 @@
     padding-left: 16px;
     padding-right: 16px;
   }
+}
 }

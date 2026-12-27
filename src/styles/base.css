@@ -1,5 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap');
 
+/* En una capa: los estilos de los componentes ganan siempre, sea cual sea el orden en que Vite cargue los archivos. */
+@layer base {
 :root {
   --bg: #313338;
   --bg-main: #313338;
@@ -77,4 +79,5 @@ a {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
 }
