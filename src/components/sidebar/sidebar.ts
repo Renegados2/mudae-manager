@@ -1,3 +1,6 @@
+/** Columna de colecciones: solo en las páginas que la rellenan (collectionRail). El hueco va en el HTML para que nada salte al cargar. */
+export const railHtml = `<nav class="collection-rail" aria-label="{{collections}}"></nav>`;
+
 /** Barra lateral de todas las páginas. Se inserta al compilar (vite.config.ts): así está en el HTML desde el principio. */
 export const sidebarHtml = `<aside class="sidebar">
     <div class="sidebar-brand">

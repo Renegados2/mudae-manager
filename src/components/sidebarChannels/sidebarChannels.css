@@ -119,3 +119,7 @@
   background: var(--accent);
   color: #fff;
 }
+
+@media (max-width: 900px) {
+  .channel-section { width: 100%; }
+}

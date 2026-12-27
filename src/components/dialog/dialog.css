@@ -1,0 +1,94 @@
+.app-dialog {
+  width: min(460px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 0 24px 24px;
+  color: var(--text-normal);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-elev);
+}
+
+.app-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.app-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 8px;
+}
+
+.app-dialog h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.app-dialog-close {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.app-dialog-close:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.app-dialog-copy {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.app-dialog-error {
+  margin: 12px 0 0;
+  color: #f38688;
+  font-size: 14px;
+}
+
+.app-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  appearance: none;
+  border: 0;
+  padding: 10px 16px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.btn-primary { background: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--surface-active); }
+.btn-secondary:hover { background: #4e5058; }
+.btn-danger { background: var(--danger); }
+.btn-danger:hover { background: #b3261e; }
+
+.btn-primary:disabled,
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

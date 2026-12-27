@@ -1,6 +1,5 @@
-import { DashboardIDB } from "../../data/DashboardIDB.js";
 import Group from "../../domain/group.js";
-import { channelHash, notifyDataChanged } from "../../app/channels.js";
+import { channelHash } from "../../app/channels.js";
 import { characterStats, formatStats } from "../../domain/stats.js";
 import { t } from "../../i18n/index.js";
 import "./groupCard.css";
@@ -13,11 +12,12 @@ const MAX_COVER = 4;
  * de la categoría (en su orden); al abrirla se entra en su "canal".
  */
 export class GroupCard {
-    private dashboardIDB = new DashboardIDB()
     private group: Group;
+    private onDelete: (id: number) => void | Promise<void>;
 
-    constructor(group: Group) {
+    constructor(group: Group, options: { onDelete: (id: number) => void | Promise<void> }) {
         this.group = group
+        this.onDelete = options.onDelete
     }
 
     public render(): HTMLDivElement {
@@ -65,7 +65,7 @@ export class GroupCard {
         shell.append(deleteButton, this.renderCover(), info)
         card.appendChild(shell)
 
-        const open = () => { if (group.id !== undefined) location.hash = channelHash(group.id) }
+        const open = () => { if (group.id !== undefined) location.hash = channelHash(group.collectionId!, group.id) }
         card.addEventListener('click', open)
         card.addEventListener('keydown', (e) => {
             if (e.target === card && e.key === 'Enter') {
@@ -74,18 +74,13 @@ export class GroupCard {
             }
         })
 
-        deleteButton.addEventListener('click', async (e) => {
+        deleteButton.addEventListener('click', (e) => {
             e.preventDefault()
             e.stopPropagation()
             if (group.id === undefined) return
             // Borrar una categoría borra también los personajes que contiene.
             if (count > 0 && !confirm(t.category.confirmDelete(group.name, count))) return
-            try {
-                await this.dashboardIDB.deleteGroup(group.id)
-            } catch (err) {
-                console.error("GroupCard: no se pudo borrar la categoría:", err)
-            }
-            notifyDataChanged() // repinta: si la card estaba desactualizada, desaparece
+            void this.onDelete(group.id)
         })
 
         return card

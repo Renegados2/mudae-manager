@@ -21,6 +21,7 @@ export const enPages = {
     introFeature2: "Find a character by typing part of its name.",
     introFeature3: "Reorder with the mouse, with touch or with the keyboard only.",
     introFeature4: "Import again later: characters you already have are not duplicated.",
+    introFeature5: "Keep a separate collection for each Discord server, and save them all to a backup file.",
     introDisclaimer: "Mudae Manager is an independent tool. It is not affiliated with Mudae or Discord.",
 
     guideRelatedLabel: "Related guide",

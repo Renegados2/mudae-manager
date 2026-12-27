@@ -1,57 +1,70 @@
-import { DashboardIDB } from "../../data/DashboardIDB.js";
 import Character from "../../domain/character.js";
 import { t } from "../../i18n/index.js";
 import "./characterCard.css";
 
 export class CharacterCard {
-    private dashboardIDB = new DashboardIDB()
-
     private character: Character;
-    private onDeleteCallback?: (id: number) => void | Promise<void>;
+    private onDelete: (id: number) => void | Promise<void>;
 
-
-    constructor(character: Character, options: { onDelete?: (id: number) => void | Promise<void> } = {}) {
+    constructor(character: Character, options: { onDelete: (id: number) => void | Promise<void> }) {
         this.character = character
-        this.onDeleteCallback = options.onDelete ?? ((id) => { if (id != -1) this.dashboardIDB.delete(id) })
-
+        this.onDelete = options.onDelete
     }
 
     public render(): HTMLDivElement {
-        const card: HTMLDivElement = document.createElement('div') as HTMLDivElement
+        const { id, name, kakera, imgUrl } = this.character
 
+        const card = document.createElement('div')
         card.className = "character-card"
-        card.id = 'char-' + this.character.id
-        card.dataset.search = this.character.name
-        if (this.character.id !== undefined) {
-            card.dataset.itemId = String(this.character.id)
+        card.id = 'char-' + id
+        card.dataset.search = name
+        if (id !== undefined) {
+            card.dataset.itemId = String(id)
             card.dataset.itemType = "character"
         }
-        card.dataset.itemName = this.character.name
-        card.setAttribute('aria-label', t.card.label(this.character.name, this.character.kakera))
-        /* html */
-        card.innerHTML = `
-            <div class="char-card">
-                <button class="delButton" type="button" tabindex="-1" aria-label="${t.card.deleteLabel(this.character.name)}">${t.card.delete}</button>
-                <img src="${this.character.imgUrl}" alt="${this.character.name}" class="char-img" loading="lazy">
-                <div class="char-info">
-                    <h3 class="char-name">${this.character.name}</h3>
-                    <p class="char-meta"><span class="char-kakera-value">${this.character.kakera}</span> <img src="/assets/kakera.webp" alt="Kakera" class="char-kakera"></p>
-                </div>
-            </div>
-        `
+        card.dataset.itemName = name
+        card.setAttribute('aria-label', t.card.label(name, kakera))
 
-        const deleteButton = card.querySelector('.delButton') as HTMLButtonElement;
-        if (deleteButton) {
-            deleteButton.addEventListener('click', () => {
-                if (this.onDeleteCallback) {
-                    this.onDeleteCallback(this.character.id ?? -1);
-                    card.remove()
-                }
-            });
-        }
+        const shell = document.createElement('div')
+        shell.className = 'char-card'
 
+        const deleteButton = document.createElement('button')
+        deleteButton.className = 'delButton'
+        deleteButton.type = 'button'
+        deleteButton.tabIndex = -1
+        deleteButton.textContent = t.card.delete
+        deleteButton.setAttribute('aria-label', t.card.deleteLabel(name))
+        deleteButton.addEventListener('click', () => {
+            if (id === undefined) return
+            void this.onDelete(id)
+            card.remove()
+        })
+
+        const img = document.createElement('img')
+        img.loading = 'lazy' // antes que src: si no, la descarga empieza ya
+        img.className = 'char-img'
+        img.alt = name
+        img.src = imgUrl
+
+        const info = document.createElement('div')
+        info.className = 'char-info'
+        const title = document.createElement('h3')
+        title.className = 'char-name'
+        title.textContent = name
+        const meta = document.createElement('p')
+        meta.className = 'char-meta'
+        const value = document.createElement('span')
+        value.className = 'char-kakera-value'
+        value.textContent = String(kakera)
+        const icon = document.createElement('img')
+        icon.src = '/assets/kakera.webp'
+        icon.alt = 'Kakera'
+        icon.className = 'char-kakera'
+        meta.append(value, ' ', icon)
+        info.append(title, meta)
+
+        shell.append(deleteButton, img, info)
+        card.appendChild(shell)
         return card
     }
-
-
 }

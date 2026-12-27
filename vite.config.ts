@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { sidebarHtml } from "./src/components/sidebar/sidebar.js";
+import { railHtml, sidebarHtml } from "./src/components/sidebar/sidebar.js";
 import { en } from "./src/i18n/en.js";
 import { enPages } from "./src/i18n/enPages.js";
 
@@ -31,7 +31,7 @@ const htmlTexts = {
         handler(html: string, { path }: { path: string }) {
             const current = path === "/index.html" ? "/" : path.replace(/\.html$/, "");
             const sidebar = sidebarHtml.replace(`class="nav-item" href="${current}"`, `class="nav-item is-active" href="${current}"`);
-            const filled = html.replace("{{sidebar}}", () => sidebar).replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+            const filled = html.replace("{{rail}}", railHtml).replace("{{sidebar}}", () => sidebar).replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
                 if (!(key in texts)) throw new Error(`Falta el texto "${key}" en src/i18n/`);
                 return texts[key];
             });

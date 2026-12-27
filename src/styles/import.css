@@ -263,6 +263,34 @@
   margin-top: 6px;
 }
 
+/* Líneas de la lista que no se han reconocido */
+.import-unrecognized {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.import-unrecognized summary {
+  color: var(--kakera);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.import-unrecognized ul {
+  max-height: 200px;
+  margin: 8px 0 12px;
+  padding: 10px 12px 10px 28px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--input-bg);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+}
+
+.import-unrecognized a {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
 .import-tip a {
   color: var(--accent-text);
   text-decoration: underline;

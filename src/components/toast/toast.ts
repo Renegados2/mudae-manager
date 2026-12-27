@@ -39,11 +39,16 @@ export function showQueuedToast(): void {
     if (message) showToast(message);
 }
 
+export interface ToastAction {
+    label: string;
+    run: () => void;
+}
+
 /**
  * Aviso breve no bloqueante abajo a la derecha. Se oculta solo a los `duration` ms; el contador se pausa
  * mientras el ratón o el foco están encima. Lo lee el lector de pantalla vía `announce`.
  */
-export function showToast(message: string, duration = DEFAULT_DURATION_MS): void {
+export function showToast(message: string, { duration = DEFAULT_DURATION_MS, action }: { duration?: number; action?: ToastAction } = {}): void {
     document.querySelector('.toast')?.remove();
 
     const toast = document.createElement('div');
@@ -63,7 +68,16 @@ export function showToast(message: string, duration = DEFAULT_DURATION_MS): void
     close.title = t.toast.dismiss;
     close.setAttribute('aria-label', t.toast.dismissLabel);
 
-    toast.append(text, close);
+    toast.append(text);
+    if (action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'toast-action';
+        button.textContent = action.label;
+        button.addEventListener('click', () => { hide(); action.run(); });
+        toast.append(button);
+    }
+    toast.append(close);
     document.body.appendChild(toast);
     // Recién cargada la página, la región aria-live aún no existe: si se crea y se llena a la vez, el lector
     // suele ignorarla. Se crea vacía y el texto llega un poco después.

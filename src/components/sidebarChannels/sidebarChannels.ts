@@ -1,9 +1,10 @@
-import { DashboardIDB } from "../../data/DashboardIDB.js";
+import { changeItems, openCollection } from "../../app/collections.js";
+import { getAll } from "../../data/collectionStore.js";
 import Group from "../../domain/group.js";
-import { channelHash, currentChannelId, notifyDataChanged, onDataChanged } from "../../app/channels.js";
+import { channelHash, collectionHash, currentChannelId, notifyDataChanged, onDataChanged } from "../../app/channels.js";
 import { DRAG_DROP_EVENT, DRAG_END_EVENT, DRAG_MOVE_EVENT, DragDetail, DropDetail } from "../../grid/dragSort.js";
 import { containsPoint } from "../../grid/dropZone.js";
-import { moveCharacter } from "../../app/moveCharacter.js";
+import { createGroup, moveCharacter } from "../../domain/operations.js";
 import { t } from "../../i18n/index.js";
 import "./sidebarChannels.css";
 
@@ -18,7 +19,6 @@ import "./sidebarChannels.css";
 export function mountChannelList(nav: HTMLElement | null): void {
     if (!nav) return;
 
-    const dao = new DashboardIDB();
     const onIndex = document.getElementById('character-card-container') !== null;
     const home = nav.querySelector<HTMLAnchorElement>('a.nav-item[href="/"]');
 
@@ -90,7 +90,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
         if (!link) return;
         e.preventDefault(); // atendido: la cuadrícula no reordena
         try {
-            await moveCharacter(dao, d.id, d.groupId, targetOf(link));
+            await changeItems(items => moveCharacter(items, d.id, d.groupId, targetOf(link)));
         } catch (err) {
             console.error("sidebarChannels: no se pudo mover el personaje:", err);
         }
@@ -100,7 +100,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
     if (home && onIndex) {
         home.addEventListener('click', (e) => {
             e.preventDefault();
-            if (location.hash) location.hash = '';
+            if (currentChannelId() !== null && collectionId !== undefined) location.hash = collectionHash(collectionId);
         });
     }
 
@@ -108,7 +108,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
     function renderChannel(group: Group): HTMLAnchorElement {
         const link = document.createElement('a');
         link.className = 'nav-item channel-item';
-        link.href = (onIndex ? '' : '/') + channelHash(group.id!);
+        link.href = (onIndex ? '' : '/') + channelHash(group.collectionId!, group.id!);
         link.dataset.channelId = String(group.id);
         link.title = group.name;
 
@@ -138,8 +138,16 @@ export function mountChannelList(nav: HTMLElement | null): void {
         if (onIndex && home) home.classList.toggle('is-active', active === null);
     }
 
+    /** Colección cuyas categorías están pintadas. */
+    let collectionId: number | undefined;
+    let refreshToken = 0;
+
     async function refresh() {
-        const items = await dao.getAll();
+        const token = ++refreshToken;
+        const { current } = await openCollection();
+        const items = await getAll(current.id);
+        if (token !== refreshToken) return; // ya hay otra lectura más nueva
+        collectionId = current.id;
         const groups = items.filter((i): i is Group => i.type === 'group');
         list.replaceChildren(...groups.map(renderChannel));
         updateActive();
@@ -179,11 +187,13 @@ export function mountChannelList(nav: HTMLElement | null): void {
             const name = input.value.trim();
             if (!name) return cancel();
             try {
-                const id = await dao.createGroup(name);
+                const items = await changeItems(current => createGroup(current, name));
+                const group = items.find((i): i is Group => i.type === 'group' && i.name === name)!;
+                const hash = channelHash(group.collectionId!, group.id!);
                 cancel();
                 notifyDataChanged();
-                if (onIndex) location.hash = channelHash(id);
-                else location.href = '/' + channelHash(id);
+                if (onIndex) location.hash = hash;
+                else location.href = '/' + hash;
             } catch (err) {
                 input.classList.add('is-invalid');
                 input.title = t.category.createFailed;
@@ -195,6 +205,10 @@ export function mountChannelList(nav: HTMLElement | null): void {
     add.addEventListener('click', startCreate);
 
     onDataChanged(refresh);
-    window.addEventListener('hashchange', updateActive);
+    window.addEventListener('hashchange', async () => {
+        updateActive();
+        // Solo se repinta al cambiar de colección: así el enlace pulsado no pierde el foco.
+        if ((await openCollection()).current.id !== collectionId) void refresh();
+    });
     refresh();
 }
