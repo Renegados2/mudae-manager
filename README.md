@@ -212,7 +212,8 @@ Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
 │   ├── grid/                # Arrastre, animación, auto-scroll, teclado y pintado de la cuadrícula
 │   ├── components/          # Una carpeta por componente, con su .ts y su .css
 │   ├── lib/                 # announce (aria-live) y keys
-│   ├── styles/              # base.css, dashboard.css e import.css
+│   ├── styles/              # base.css, layout.css (común), dashboard.css e import.css
+│   ├── i18n/                # en.ts: todos los textos de la app
 │   └── env.ts               # Configuración de la base de datos y modo debug
 ├── tests/                   # Tests (Vitest)
 ├── .github/workflows/ci.yml # Tests y compilación con cada subida
