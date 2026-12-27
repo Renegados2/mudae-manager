@@ -1,10 +1,11 @@
+import { importCharacters } from "../app/actions.js";
 import { openCollection } from "../app/collections.js";
 import { onDataChanged } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { debug } from "../env.js";
-import { getAll, update } from "../data/collectionStore.js";
+import { getAll } from "../data/collectionStore.js";
 import Character from "../domain/character.js";
-import { applyImport, diffImport } from "../domain/importDiff.js";
+import { diffImport } from "../domain/importDiff.js";
 import { parseCharacterList } from "../domain/parser.js";
 import { keepData } from "../lib/persist.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
@@ -14,7 +15,6 @@ import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 import { t } from "../i18n/index.js";
-import { queueToast } from "../components/toast/toast.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
@@ -154,20 +154,10 @@ async function importButtonClick() {
 /** Guarda la importación en la colección que se ha comparado y pasa al dashboard. */
 async function save(collectionId: number, characters: Character[], remove: Character[], startedAt: number) {
     try {
-        let summary = ''
-        await update(collectionId, items => {
-            const after = applyImport(items, characters, remove)
-            const { added, updated, missing } = diffImport(items, characters)
-            const removed = missing.length - diffImport(after, characters).missing.length
-            summary = t.import.summary(added.length, updated.length, removed)
-            return after
-        })
+        const summary = await importCharacters(collectionId, characters, remove)
         keepData()
 
         showIntro(false)
-        // Se guarda ya para el aviso del dashboard: así llega aunque el usuario se vaya antes de la redirección.
-        queueToast(summary ? t.import.complete(summary) : `${t.import.unchanged}.`)
-
         await waitMinimum(startedAt)
         // .import-status ya es una región aria-live: el lector de pantalla lee el resumen desde ahí.
         setState('success', summary || t.import.unchanged)

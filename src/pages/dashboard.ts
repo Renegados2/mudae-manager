@@ -5,7 +5,7 @@ import DashboardItem from "../domain/dashboardItem.js";
 import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer.js";
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
-import { chooseCategory, deleteCard, moveToCategory, moveToPosition, saveOrder } from "../app/actions.js";
+import { chooseCategory, deleteCard, moveToCategory, moveToPosition, saveOrder, showQueuedNotice } from "../app/actions.js";
 import { openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
@@ -19,7 +19,6 @@ import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
-import { showQueuedToast } from "../components/toast/toast.js";
 import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
 
@@ -215,4 +214,4 @@ mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), o
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
 render()
-showQueuedToast() // p. ej. el resumen que deja la página de importar
+showQueuedNotice() // p. ej. el resumen que deja la página de importar

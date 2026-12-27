@@ -18,26 +18,33 @@ function storage(): Storage | null {
     }
 }
 
-/** Guarda un aviso para enseñarlo en la próxima página que llame a `showQueuedToast`. Si no se puede, no pasa nada. */
-export function queueToast(message: string): void {
+export interface QueuedToast {
+    message: string;
+    /** Lo que haga falta en la página siguiente para ofrecer una acción (una función no se puede guardar). */
+    data?: unknown;
+}
+
+/** Guarda un aviso para la próxima página que llame a `takeQueuedToast`. Devuelve false si no se puede guardar. */
+export function queueToast(message: string, data?: unknown): boolean {
     try {
-        storage()?.setItem(QUEUED_KEY, message);
+        const s = storage();
+        s?.setItem(QUEUED_KEY, JSON.stringify({ message, data } satisfies QueuedToast));
+        return s !== null;
     } catch {
-        // sin almacenamiento: se pierde el aviso, pero lo demás sigue funcionando
+        return false; // sin almacenamiento: se pierde el aviso, pero lo demás sigue funcionando
     }
 }
 
-/** Enseña (y borra) el aviso que dejó la página anterior, si lo hay. */
-export function showQueuedToast(): void {
-    let message: string | null = null;
+/** Devuelve (y borra) el aviso que dejó la página anterior, si lo hay. */
+export function takeQueuedToast(): QueuedToast | null {
     try {
         const s = storage();
-        message = s?.getItem(QUEUED_KEY) ?? null;
+        const queued = s?.getItem(QUEUED_KEY);
         s?.removeItem(QUEUED_KEY);
+        return queued ? JSON.parse(queued) as QueuedToast : null;
     } catch {
-        return;
+        return null;
     }
-    if (message) showToast(message);
 }
 
 export interface ToastAction {
