@@ -1,0 +1,91 @@
+.import-review h2:focus {
+  outline: none;
+}
+
+.review-section {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.review-section summary {
+  padding: 8px 0;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-section p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 62ch;
+}
+
+.review-section ul {
+  max-height: 320px;
+  margin: 0;
+  padding: 4px 12px;
+  overflow: auto;
+  list-style: none;
+  background: var(--input-bg);
+  border-radius: var(--radius-sm);
+}
+
+.review-section li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.review-section li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.review-section label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px; /* cómodo con el dedo */
+  cursor: pointer;
+}
+
+.review-section li label {
+  flex: 1;
+  min-width: 50%;
+}
+
+.review-section input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.review-select-all {
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+.review-detail {
+  color: var(--muted);
+}
+
+/* El primero empuja a los demás a la derecha, junto con él. */
+.review-detail:nth-of-type(1) {
+  margin-left: auto;
+}
+
+.review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+@media (max-width: 900px) {
+  .review-actions { flex-direction: column-reverse; }
+}
