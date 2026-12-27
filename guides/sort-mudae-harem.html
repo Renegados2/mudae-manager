@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/src/styles/base.css">
+    <link rel="stylesheet" href="/src/styles/layout.css">
+    <link rel="stylesheet" href="/src/styles/guide.css">
+    <title>{{sortTitle}}</title>
+    <meta name="description" content="{{sortDescription}}">
+    <link rel="canonical" href="https://mudae.renega2.com/guides/sort-mudae-harem">
+</head>
+
+<body>
+    <div class="app-shell">
+        {{sidebar}}
+        <div class="main-pane">
+            <main class="page-content">
+                <article class="guide">
+                    <h1>{{sortHeading}}</h1>
+                    <p class="guide-lead">{{sortLead}}</p>
+                    <aside class="guide-warning" role="note">
+                        <p><strong>{{sortWarningTitle}}</strong></p>
+                        <p>{{sortWarning}}</p>
+                    </aside>
+                    <h2>{{sortSyntaxHeading}}</h2>
+                    <p>{{sortSyntax}}</p>
+                    <pre><code>$sm Rem $ Emilia $ Megumin</code></pre>
+                    <p>{{sortSyntaxNote}}</p>
+                    <h2>{{sortFlagsHeading}}</h2>
+                    <p>{{sortFlags}}</p>
+                    <dl>
+                        <dt><code>$sm$mmk=</code></dt>
+                        <dd>{{sortFlagKakera}}</dd>
+                        <dt><code>$sm$mmr</code></dt>
+                        <dd>{{sortFlagRank}}</dd>
+                    </dl>
+                    <p>{{sortFlagsNote}}</p>
+                    <h2>{{sortLongHeading}}</h2>
+                    <p>{{sortLong}}</p>
+                    <p>{{sortLongExample}}</p>
+                    <pre><code>$sm Character 6 $ Character 7 $ Character 8 $ Character 9 $ Character 10
+$sm Character 1 $ Character 2 $ Character 3 $ Character 4 $ Character 5</code></pre>
+                    <h2>{{sortDragHeading}}</h2>
+                    <p>{{sortDrag}}</p>
+                    <ol>
+                        <li>{{sortDragStep1}}</li>
+                        <li>{{sortDragStep2}}</li>
+                        <li>{{sortDragStep3}}</li>
+                        <li>{{sortDragStep4}}</li>
+                    </ol>
+                    <footer class="guide-footer">
+                        <a class="btn-primary" href="/import">{{guideImport}}</a>
+                        <p>{{guideRelatedLabel}}: <a href="/guides/export-mudae-list">{{exportHeading}}</a></p>
+                    </footer>
+                </article>
+            </main>
+        </div>
+    </div>
+</body>
+
+</html>

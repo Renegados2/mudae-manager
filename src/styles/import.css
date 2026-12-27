@@ -290,3 +290,9 @@
   color: var(--accent-text);
   font-weight: 600;
 }
+
+.import-tip a {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

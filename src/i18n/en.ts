@@ -15,7 +15,7 @@ export const en = {
         importSubtitle: "Paste your <code>$mmiks</code> output to add characters.",
         importPanelHeading: "Add characters to your collection",
         importTipTitle: "Before you copy the list",
-        importTip: "In Discord, turn off <strong>Settings › Appearance › Show embeds and link previews</strong> so the links stay as plain text and the <code>$mmiks</code> list is easy to select and copy. Turn it back on afterwards.",
+        importTip: "In Discord, turn off <strong>Settings › Appearance › Show embeds and link previews</strong> so the links stay as plain text and the <code>$mmiks</code> list is easy to select and copy. Turn it back on afterwards. <a href=\"/guides/export-mudae-list\">Full guide to exporting your list</a>",
         importTipMore: "Can't find it?",
         importTipDetails: "The option moves around between Discord versions: look under <em>Appearance</em>, <em>Chat</em> or <em>Text &amp; Images</em>. In a Spanish client it reads <em>Mostrar inserciones y vistas previas de enlaces</em>. While it is off, some versions also hide the embeds that bots send.",
         importField: "Raw character list",

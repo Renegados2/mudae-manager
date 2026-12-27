@@ -9,6 +9,7 @@ import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { changeItems, openCollection, OpenCollection } from "../app/collections.js";
 import { deleteFromGroup, deleteItem, moveCharacter, moveInGroup, moveItem } from "../domain/operations.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
+import { showIntro } from "../app/intro.js";
 import { topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
 import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
@@ -145,6 +146,7 @@ async function render() {
         window.clearTimeout(skeletonTimer)
     }
     if (token !== renderToken) return // llegó otro render mientras leíamos la DB
+    showIntro(open.collections.length === 1 && items.length === 0) // en una segunda colección vacía basta el aviso corto
 
     if (debug) {
         console.log("Dashboard items:");

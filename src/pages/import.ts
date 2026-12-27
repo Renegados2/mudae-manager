@@ -1,5 +1,6 @@
 import { changeItems, openCollection } from "../app/collections.js";
 import { onDataChanged } from "../app/channels.js";
+import { showIntro } from "../app/intro.js";
 import { debug } from "../env.js";
 import { addCharacters } from "../domain/operations.js";
 import { parseCharacterList } from "../domain/parser.js";
@@ -142,6 +143,7 @@ async function importButtonClick() {
         })
         keepData()
 
+        showIntro(false)
         const summary = summarize(added, characters.length)
         // Se guarda ya para el aviso del dashboard: así llega aunque el usuario se vaya antes de la redirección.
         if (unrecognized.length === 0) queueToast(added > 0 ? t.import.complete(summary) : `${summary}.`)
