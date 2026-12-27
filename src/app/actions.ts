@@ -1,5 +1,5 @@
 import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
-import { showToast } from "../components/toast/toast.js";
+import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
 import { deleteCollection, getAll, restoreCollection, update } from "../data/collectionStore.js";
 import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
@@ -8,6 +8,7 @@ import {
     createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, restoreOrder, restoreRemoved,
     sortCharacters, SortKey,
 } from "../domain/operations.js";
+import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
 import { t } from "../i18n/index.js";
 import { announce } from "../lib/announce.js";
@@ -23,7 +24,7 @@ import { changeItems, openCollection, openItems } from "./collections.js";
 const UNDO_DURATION_MS = 10_000;
 
 /** Avisa de un cambio ya guardado con un botón para deshacerlo. `restored` y `failed` son los avisos de después de pulsarlo. */
-function offerUndo(message: string, undo: () => Promise<unknown>, restored: string, failed: string): void {
+function offerUndo(message: string, undo: () => Promise<unknown>, restored: string, failed: string, label = t.undo.action): void {
     const run = async () => {
         try {
             await undo();
@@ -34,7 +35,7 @@ function offerUndo(message: string, undo: () => Promise<unknown>, restored: stri
         }
         notifyDataChanged();
     };
-    showToast(message, { duration: UNDO_DURATION_MS, action: { label: t.undo.action, run } });
+    showToast(message, { duration: UNDO_DURATION_MS, action: { label, run } });
 }
 
 // ---- borrar
@@ -78,7 +79,7 @@ export async function deleteCharacters(ids: readonly number[], groupId: number |
     if (ids.length === 0) return;
     if (ids.length > 1 && !confirm(t.select.confirmDelete(ids.length))) return;
     const name = t.characters(ids.length);
-    await remove(name, t.card.deleted(name), t.undo.restoredCount(ids.length), items => deleteItems(items, ids, groupId));
+    await remove(name, t.card.deleted(name), t.undo.restored(name, ids.length), items => deleteItems(items, ids, groupId));
 }
 
 /** Borra una colección (pregunta si tiene personajes). Devuelve false si se cancela. `open` la abre al recuperarla. */
@@ -92,6 +93,59 @@ export async function deleteCollectionWithUndo(id: number, name: string, open: (
         open(id);
     }, t.undo.restored(name), t.undo.failed(name));
     return true;
+}
+
+// ---- importar
+
+/** Lo que se borró al importar. Pasa por sessionStorage, porque el aviso sale en la página siguiente. */
+interface ImportRemoval {
+    collectionId: number;
+    before: DashboardItem[];
+    /** Ids de los personajes borrados. */
+    removed: number[];
+}
+
+/**
+ * Guarda una importación y borra los ausentes de `remove`. El resumen, con Deshacer si se ha borrado a alguien, queda para
+ * la página siguiente (`showQueuedNotice`). Devuelve ese resumen, vacío si no ha cambiado nada.
+ */
+export async function importCharacters(collectionId: number, characters: readonly Character[], remove: readonly Character[]): Promise<string> {
+    let before: DashboardItem[] = [];
+    const after = await update(collectionId, items => {
+        before = items;
+        return applyImport(items, characters, remove);
+    });
+    const { added, updated, missing } = diffImport(before, characters);
+    const stillMissing = new Set(diffImport(after, characters).missing.map(m => m.character.id));
+    const removed = missing.map(m => m.character.id!).filter(id => !stillMissing.has(id));
+
+    const summary = t.import.summary(added.length, updated.length, removed.length);
+    const message = summary ? t.import.complete(summary) : `${t.import.unchanged}.`;
+    const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed } : undefined;
+    if (!queueToast(message, undo)) queueToast(message); // no cabe: al menos, el resumen
+    return summary;
+}
+
+/** Enseña el aviso que dejó la página anterior. Deshacer recupera a los borrados, pero mantiene lo añadido y actualizado. */
+export function showQueuedNotice(): void {
+    const queued = takeQueuedToast();
+    if (!queued) return;
+    const removal = queued.data as ImportRemoval | undefined;
+    if (!removal) {
+        showToast(queued.message);
+        return;
+    }
+    const { collectionId, before, removed } = removal;
+    const after = removed.reduce<DashboardItem[]>((items, id) => {
+        const group = items.find(i => i.type === "group" && i.characters.some(c => c.id === id));
+        return group ? deleteFromGroup(items, group.id!, id) : deleteItem(items, id);
+    }, before);
+    const name = t.characters(removed.length);
+    offerUndo(
+        queued.message,
+        () => update(collectionId, current => restoreRemoved(current, before, after)),
+        t.undo.restored(name, removed.length), t.undo.failed(name), t.undo.removal,
+    );
 }
 
 // ---- mover

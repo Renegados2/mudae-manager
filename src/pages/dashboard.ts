@@ -6,7 +6,7 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, saveOrder, sortView } from "../app/actions.js";
+import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
 import { openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
@@ -19,7 +19,6 @@ import { mountCollectionRail } from "../components/collectionRail/collectionRail
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
-import { showQueuedToast } from "../components/toast/toast.js";
 import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
 
@@ -197,4 +196,4 @@ mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), char
 mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
 
 render()
-showQueuedToast() // p. ej. el resumen que deja la página de importar
+showQueuedNotice() // p. ej. el resumen que deja la página de importar

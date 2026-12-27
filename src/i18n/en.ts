@@ -136,8 +136,8 @@ export const en = {
     },
     undo: {
         action: "Undo",
-        restored: (name: string) => `${name} is back.`,
-        restoredCount: (n: number) => n === 1 ? "1 character is back." : `${characters(n)} are back.`,
+        removal: "Undo removal",
+        restored: (name: string, count = 1) => `${name} ${count === 1 ? "is" : "are"} back.`,
         failed: (name: string) => `Could not bring back ${name}.`,
     },
     toast: { dismiss: "Dismiss", dismissLabel: "Dismiss notification" },
