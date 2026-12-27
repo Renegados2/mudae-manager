@@ -5,7 +5,8 @@ import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    createGroup, deleteFromGroup, deleteItem, moveCharacter, moveInGroup, moveItem, restoreRemoved,
+    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, restoreOrder, restoreRemoved,
+    sortCharacters, SortKey,
 } from "../domain/operations.js";
 import { collectionStats } from "../domain/stats.js";
 import { t } from "../i18n/index.js";
@@ -21,14 +22,15 @@ import { changeItems, openCollection, openItems } from "./collections.js";
 /** Más largo que un aviso normal: hay que leerlo y decidir. */
 const UNDO_DURATION_MS = 10_000;
 
-function offerUndo(name: string, message: string, undo: () => Promise<unknown>): void {
+/** Avisa de un cambio ya guardado con un botón para deshacerlo. `restored` y `failed` son los avisos de después de pulsarlo. */
+function offerUndo(message: string, undo: () => Promise<unknown>, restored: string, failed: string): void {
     const run = async () => {
         try {
             await undo();
-            showToast(t.undo.restored(name));
+            showToast(restored);
         } catch (err) {
             console.error("No se pudo deshacer:", err);
-            showToast(t.undo.failed(name));
+            showToast(failed);
         }
         notifyDataChanged();
     };
@@ -37,29 +39,46 @@ function offerUndo(name: string, message: string, undo: () => Promise<unknown>):
 
 // ---- borrar
 
-/** Borra un personaje o una categoría con todo lo que contiene. Solo pregunta si la categoría tiene personajes. */
-export async function deleteCard(item: Character | Group, groupId: number | null): Promise<void> {
-    const count = "characters" in item ? item.characters.length : 0;
-    if (count > 0 && !confirm(t.category.confirmDelete(item.name, count))) return;
+/** Aplica un borrado, ofrece deshacerlo y repinta. `name` es lo que se borra, para los avisos. */
+async function remove(
+    name: string, message: string, restored: string, change: (items: DashboardItem[]) => DashboardItem[]
+): Promise<void> {
     try {
         // Deshacer se aplica a esta colección aunque mientras tanto se haya abierto otra.
         const collectionId = (await openCollection()).current.id;
         let before: DashboardItem[] = [];
         const after = await update(collectionId, items => {
             before = items;
-            return groupId === null ? deleteItem(items, item.id!) : deleteFromGroup(items, groupId, item.id!);
+            return change(items);
         });
         const removed = collectionStats(before).characters !== collectionStats(after).characters || before.length !== after.length;
         // Con una segunda pulsación sobre la misma card ya no hay nada que borrar, y el Deshacer de la primera sigue valiendo.
         if (removed) {
-            const message = count > 0 ? t.category.deleted(item.name, count) : t.card.deleted(item.name);
-            offerUndo(item.name, message, () => update(collectionId, current => restoreRemoved(current, before, after)));
+            const undo = () => update(collectionId, current => restoreRemoved(current, before, after));
+            offerUndo(message, undo, restored, t.undo.failed(name));
         }
     } catch (err) {
         console.error("No se pudo borrar:", err);
-        showToast(t.card.deleteFailed(item.name));
+        showToast(t.card.deleteFailed(name));
     }
     notifyDataChanged();
+}
+
+/** Borra un personaje o una categoría con todo lo que contiene. Solo pregunta si la categoría tiene personajes. */
+export async function deleteCard(item: Character | Group, groupId: number | null): Promise<void> {
+    const count = "characters" in item ? item.characters.length : 0;
+    if (count > 0 && !confirm(t.category.confirmDelete(item.name, count))) return;
+    const message = count > 0 ? t.category.deleted(item.name, count) : t.card.deleted(item.name);
+    await remove(item.name, message, t.undo.restored(item.name),
+        items => groupId === null ? deleteItem(items, item.id!) : deleteFromGroup(items, groupId, item.id!));
+}
+
+/** Borra los personajes seleccionados (todos de la misma vista). Pregunta si son varios. */
+export async function deleteCharacters(ids: readonly number[], groupId: number | null): Promise<void> {
+    if (ids.length === 0) return;
+    if (ids.length > 1 && !confirm(t.select.confirmDelete(ids.length))) return;
+    const name = t.characters(ids.length);
+    await remove(name, t.card.deleted(name), t.undo.restoredCount(ids.length), items => deleteItems(items, ids, groupId));
 }
 
 /** Borra una colección (pregunta si tiene personajes). Devuelve false si se cancela. `open` la abre al recuperarla. */
@@ -68,10 +87,10 @@ export async function deleteCollectionWithUndo(id: number, name: string, open: (
     if (characters > 0 && !confirm(t.collections.confirmDelete(name, characters))) return false;
     const deleted = await deleteCollection(id);
     notifyDataChanged();
-    offerUndo(name, t.card.deleted(name), async () => {
+    offerUndo(t.card.deleted(name), async () => {
         await restoreCollection(deleted);
         open(id);
-    });
+    }, t.undo.restored(name), t.undo.failed(name));
     return true;
 }
 
@@ -114,13 +133,13 @@ export async function moveToPosition(id: number, groupId: number | null, positio
     notifyDataChanged();
 }
 
-/** Mueve un personaje entre la colección (`null`) y las categorías. */
-export async function moveToCategory(id: number, fromGroupId: number | null, toGroupId: number | null): Promise<void> {
-    let name = t.card.fallbackName;
+/** Mueve personajes entre la colección (`null`) y las categorías. */
+export async function moveToCategory(ids: readonly number[], fromGroupId: number | null, toGroupId: number | null): Promise<void> {
+    let name = ids.length === 1 ? t.card.fallbackName : t.characters(ids.length);
     try {
         const items = await changeItems(current => {
-            name = nameOf(cardsIn(current, fromGroupId), id, name);
-            return moveCharacter(current, id, fromGroupId, toGroupId);
+            if (ids.length === 1) name = nameOf(cardsIn(current, fromGroupId), ids[0], name);
+            return moveCharacters(current, ids, fromGroupId, toGroupId);
         });
         announce(t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(items, toGroupId, t.category.fallbackName)));
     } catch (err) {
@@ -130,17 +149,43 @@ export async function moveToCategory(id: number, fromGroupId: number | null, toG
     notifyDataChanged();
 }
 
-/** Pregunta a qué categoría (o a la colección, si ya está en una) llevar el personaje, y lo mueve. */
-export async function chooseCategory(id: number, name: string, fromGroupId: number | null): Promise<void> {
+/** Pregunta a qué categoría (o a la colección, si ya están en una) llevar los personajes, y los mueve. `name`: cómo llamarlos. */
+export async function chooseCategory(ids: readonly number[], name: string, fromGroupId: number | null): Promise<void> {
     const groups = (await openItems()).filter((i): i is Group => i.type === "group" && i.id !== fromGroupId);
     const options: PickerOption[] = groups.map(g => ({ id: g.id!, label: g.name }));
     if (fromGroupId !== null) options.unshift({ id: null, label: t.move.toCollection });
     if (options.length === 0) {
-        announce(t.move.noCategories);
+        showToast(t.move.noCategories);
         return;
     }
+    if (document.querySelector("dialog[open]")) return; // segunda pulsación mientras se leían las categorías
     const choice = await openCategoryPicker(t.move.toCategory(name), options);
-    if (choice) await moveToCategory(id, fromGroupId, choice.id);
+    if (choice) await moveToCategory(ids, fromGroupId, choice.id);
+}
+
+// ---- ordenar
+
+/** Ordena una vez los personajes de la vista abierta. Sustituye el orden manual, así que se puede deshacer. */
+export async function sortView(groupId: number | null, by: SortKey): Promise<void> {
+    try {
+        const collectionId = (await openCollection()).current.id;
+        let before: DashboardItem[] = [];
+        const after = await update(collectionId, items => {
+            before = items;
+            return sortCharacters(items, groupId, by);
+        });
+        const previous = cardsIn(before, groupId);
+        if (cardsIn(after, groupId).every((c, i) => c.id === previous[i].id)) {
+            showToast(t.autoSort.unchanged[by]);
+        } else {
+            const undo = () => update(collectionId, current => restoreOrder(current, before, groupId));
+            offerUndo(t.autoSort.done[by], undo, t.autoSort.restored, t.autoSort.restoreFailed);
+        }
+    } catch (err) {
+        console.error("No se pudo ordenar:", err);
+        showToast(t.autoSort.failed);
+    }
+    notifyDataChanged();
 }
 
 // ---- crear

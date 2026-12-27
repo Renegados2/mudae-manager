@@ -88,7 +88,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
         const link = dropLinkAt(d);
         if (!link) return;
         e.preventDefault(); // atendido: la cuadrícula no reordena
-        void moveToCategory(d.id, d.groupId, targetOf(link));
+        void moveToCategory([d.id], d.groupId, targetOf(link));
     });
 
     if (home && onIndex) {
