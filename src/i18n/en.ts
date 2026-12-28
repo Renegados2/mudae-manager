@@ -1,3 +1,5 @@
+import { contactEmail } from "../env.js";
+
 const num = (n: number) => n.toLocaleString();
 const characters = (n: number) => `${num(n)} character${n === 1 ? "" : "s"}`;
 const stats = (count: number, kakera: number) => `${characters(count)} · ${num(kakera)} kakera`;
@@ -31,6 +33,7 @@ export const en = {
         collection: "Collection",
         import: "Import",
         storage: "Saved in this browser",
+        disclaimer: `Not affiliated with Mudae or Discord. <a href="mailto:${contactEmail}">Contact</a>`,
         rights: "© 2026 Renega2. All rights reserved.",
         collections: "Collections",
         openMenu: "Open menu",

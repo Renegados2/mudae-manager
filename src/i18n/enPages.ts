@@ -1,3 +1,5 @@
+import { characterImages, contactEmail } from "../env.js";
+
 /**
  * Textos largos de la presentación y las guías, para los `{{clave}}` de los HTML.
  * Van aparte de `en.ts` porque solo se usan al compilar: así no se descargan con el código de la app.
@@ -17,12 +19,12 @@ export const enPages = {
     introStep3: "Send the order to Mudae",
     introStep3Text: "Copy the <code>$sm</code> command and send it in Discord. Long lists come already split into messages that fit. <a href=\"/guides/sort-mudae-harem\">How to sort your harem</a>",
     introFeaturesHeading: "What you can do",
-    introFeature1: "See every character with its image and kakera value, and the total for your collection.",
+    introFeature1: `See every character with its ${characterImages ? "image and " : ""}kakera value, and the total for your collection.`,
     introFeature2: "Find any character or category by typing part of its name.",
     introFeature3: "Reorder with the mouse, with touch or with the keyboard, or sort automatically by kakera or name.",
     introFeature4: "Import again later to add new characters and update kakera values. Your order and categories stay.",
     introFeature5: "Keep a separate collection for each Discord server, and save them all to a backup file.",
-    introDisclaimer: "Mudae Manager is an independent tool. It is not affiliated with Mudae or Discord.",
+    introDisclaimer: `Mudae Manager is an independent tool. It is not affiliated with Mudae or Discord. Character images belong to their respective owners and are not stored on this site. To have an image removed, write to <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
 
     guideExportLink: "How to export your list",
     guideSortLink: "How to sort your harem",

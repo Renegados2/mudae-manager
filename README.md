@@ -86,7 +86,7 @@ Nombre 103 ka - https://...
 - Al volver a importar, los nuevos se añaden al final y los que ya tienes (también dentro de una categoría) actualizan su kakera e imagen, sin cambiar el orden ni las categorías. Una lista sin kakera no borra el que ya se conoce.
 - Antes de guardar se revisan los cambios. Los personajes que ya no salen en la lista aparecen sin marcar, y solo se borran los que marques. El aviso del dashboard permite recuperarlos (*Undo removal*).
 - Si no se reconoce ningún personaje, o falla el guardado, el botón se sacude, avisa y **no** redirige ni guarda nada.
-- Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS.
+- Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS. La web no guarda ninguna; para retirar una, o apagarlas todas, ver `src/env.ts`.
 
 ## 🗄️ Varias colecciones
 

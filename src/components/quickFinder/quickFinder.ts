@@ -4,6 +4,7 @@ import { findPlaces, listPlaces, Place } from "../../domain/quickFind.js";
 import { t } from "../../i18n/index.js";
 import { openPicker } from "../categoryPicker/categoryPicker.js";
 import { showToast } from "../toast/toast.js";
+import { setCharacterImage } from "../../lib/characterImage.js";
 import "./quickFinder.css";
 
 /** Con más, la lista no se puede leer: es mejor seguir escribiendo. */
@@ -83,7 +84,7 @@ function paintPlace(row: HTMLElement, place: Place, severalCollections: boolean)
         const img = document.createElement('img');
         img.loading = 'lazy';
         img.alt = '';
-        img.src = place.imgUrl ?? '';
+        setCharacterImage(img, place.imgUrl ?? '', place.name);
         icon = img;
     }
     icon.className = 'finder-icon';
