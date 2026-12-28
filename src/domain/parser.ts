@@ -27,8 +27,9 @@ export function parseCharacterList(rawInput: string): ParsedList {
 }
 
 function parseLine(line: string): Character | null {
+    // Discord escribe <https://…> cuando el enlace no lleva vista previa.
     // El último guion antes del enlace es el separador: un nombre puede llevar " - " dentro.
-    const parts = /^(.+)\s-\s+https?:\/\/(\S+)$/i.exec(line);
+    const parts = /^(.+)\s-\s+https?:\/\/(\S+)$/i.exec(line.replace(/<(https?:\/\/[^\s>]+)>$/i, "$1"));
     if (!parts) return null;
     const text = parts[1].trim();
     const imgUrl = CORS_PROXY + encodeURIComponent(parts[2].replace(/^imgur\.com\//i, "i.imgur.com/")) + SUFFIX;

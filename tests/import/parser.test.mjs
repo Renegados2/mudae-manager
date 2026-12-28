@@ -22,6 +22,7 @@ test("lee el nombre entero y el kakera, con miles y espacios especiales", () => 
         [`Saber - Alter 50 ka - ${URL}`]: ["Saber - Alter", 50],
         [`Android 18 500 ka - ${URL}`]: ["Android 18", 500],
         [`2B - ${URL}`]: ["2B", 0],
+        [`Rem 812 ka - <${URL}>`]: ["Rem", 812],
     };
     for (const [line, expected] of Object.entries(cases)) assert.deepEqual(read(line), expected, line);
 });

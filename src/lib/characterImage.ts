@@ -7,12 +7,33 @@ export function setCharacterImage(img: HTMLImageElement, url: string, name: stri
         img.src = drawing(name);
         return;
     }
-    img.addEventListener("error", imageFallback);
-    img.src = url;
+    const direct = directUrl(url);
+    // Si Mudae no responde o bloquea esa red, se prueba el enlace del proxy; si tampoco, la silueta.
+    const onError = direct === url ? imageFallback : () => {
+        img.addEventListener("error", imageFallback);
+        img.src = url;
+    };
+    img.addEventListener("error", onError, { once: true });
+    img.src = direct;
 }
 
 function isHidden(url: string): boolean {
     return !characterImages || new URLSearchParams(location.search).has("no-images") || isRemoved(url, removedImages);
+}
+
+/**
+ * Los enlaces se guardan pasando por un proxy (ver domain/parser.ts), pero las imágenes de mudae.net se piden directamente: Mudae lo
+ * permite. Se cambia al pintar, no al guardar: así vale para lo ya guardado, y volver a importar no da por nuevas todas las imágenes.
+ */
+export function directUrl(url: string): string {
+    const original = /^https:\/\/images\.weserv\.nl\/\?url=([^&]+)/.exec(url)?.[1];
+    if (!original) return url;
+    try {
+        const link = decodeURIComponent(original);
+        return /^(www\.)?mudae\.net\//i.test(link) ? `https://${link}` : url;
+    } catch {
+        return url; // enlace mal codificado, de una copia editada a mano
+    }
 }
 
 /** El enlace guardado lleva el original codificado dentro del del proxy (ver domain/parser.ts): se busca de las dos formas. */
