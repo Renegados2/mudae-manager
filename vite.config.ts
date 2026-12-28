@@ -1,3 +1,4 @@
+import obfuscator from "javascript-obfuscator";
 import { defineConfig } from "vitest/config";
 import { menuButtonHtml, railHtml, sidebarHtml, topbarHtml } from "./src/components/sidebar/sidebar.js";
 import { en } from "./src/i18n/en.js";
@@ -43,15 +44,54 @@ const htmlTexts = {
     },
 };
 
+/** Aviso de derechos en la web publicada: en cada página y al principio de cada archivo JavaScript. */
+const NOTICE = `${en.html.rights} This site and its code may not be copied, cloned or redistributed, by hand or with automated tools (including AI), without written permission.`;
+
+/** Lógica propia que se publica ofuscada. El arrastre y el pintado no: se notaría al usarlos. */
+const PROTECTED = /\/src\/domain\/(parser|importDiff|operations|sortCommand)\.ts$/;
+
+/**
+ * Solo al compilar la web: el código fuente, `npm run dev` y los tests siguen siendo legibles. Encarece copiar la lógica, no lo
+ * impide: todo lo que llega al navegador se puede acabar leyendo.
+ */
+const protectBuild = {
+    name: "protect-build",
+    apply: "build" as const,
+    enforce: "post" as const,
+    transform(code: string, id: string) {
+        if (!PROTECTED.test(id)) return;
+        const result = obfuscator.obfuscate(code, {
+            target: "browser-no-eval",
+            seed: 1, // mismo código, mismo archivo: el navegador puede seguir usando el que tiene guardado
+            stringArray: true,
+            stringArrayThreshold: 1,
+            stringArrayEncoding: ["rc4"],
+            stringArrayWrappersCount: 2,
+            stringArrayWrappersType: "function",
+            splitStrings: true,
+            splitStringsChunkLength: 5,
+            transformObjectKeys: true,
+            numbersToExpressions: true,
+            controlFlowFlattening: true,
+            controlFlowFlatteningThreshold: 1,
+        });
+        return { code: result.getObfuscatedCode(), map: null };
+    },
+    transformIndexHtml(html: string) {
+        // Los comentarios de los scripts escritos en el HTML explican el código: no se publican.
+        return html.replace(/^[ \t]*\/\/.*\r?\n/gm, "").replace("<head>", () => `<head>\n    <!-- ${NOTICE} -->`);
+    },
+};
+
 export default defineConfig({
     appType: "mpa",
-    plugins: [htmlTexts],
+    plugins: [htmlTexts, protectBuild],
     // IndexedDB guarda los datos por origen: con otro puerto la colección parecería vacía.
     server: { port: 3000, strictPort: true },
     preview: { port: 3000, strictPort: true },
     build: {
         assetsDir: "static", // nombres con hash: public/_headers deja que el navegador los guarde para siempre
-        rollupOptions: { input: ["index.html", "import.html", "404.html", "guides/export-mudae-list.html", "guides/sort-mudae-harem.html"] },
+        rollupOptions: { output: { postBanner: `/*! ${NOTICE} */` }, input: ["index.html", "import.html", "404.html", "guides/export-mudae-list.html", "guides/sort-mudae-harem.html"] },
     },
     test: {
         include: ["tests/**/*.test.mjs"],

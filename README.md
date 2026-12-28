@@ -248,7 +248,7 @@ Hay unos pocos tests, solo para la lógica que falla en silencio o corrompe dato
 
 ### Publicar
 
-Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`.
+Cloudflare Pages compila con `npm test && npm run build` y publica `dist/`. Al compilar se ofusca la lógica propia (importar, ordenar y `$sm`); el código del repositorio sigue siendo legible.
 
 ## 🧱 Estructura del proyecto
 

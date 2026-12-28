@@ -31,6 +31,7 @@ export const en = {
         collection: "Collection",
         import: "Import",
         storage: "Saved in this browser",
+        rights: "© 2026 Renega2. All rights reserved.",
         collections: "Collections",
         openMenu: "Open menu",
     },
