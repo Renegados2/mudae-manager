@@ -71,7 +71,8 @@ function rowsOf(cards: SlotCard[]): SlotCard[][] {
  * - La fila se elige por la `y` real del puntero, y dentro de ella la card por la `x`: así el final de una fila y el
  *   principio de la siguiente nunca se confunden. A la derecha de la última card de una fila es "después de esa card".
  * - Sobre el hueco (la propia card arrastrada), en un hueco entre cards o entre filas: "none" (el destino no cambia).
- * - Histéresis: cerca de la mitad de la card (± `DEAD_ZONE_FRACTION`) tampoco cambia; hay que pasar claramente de la mitad.
+ * - Histéresis: con el hueco en la misma fila, cerca de la mitad de la card (± `DEAD_ZONE_FRACTION`) tampoco cambia; hay que
+ *   pasar claramente de la mitad. Si el hueco está en otra fila, ahí toma el sitio de la card: así vale arrastrar recto.
  * - Si lo arrastrado puede entrar en la card (personaje sobre categoría), el 40 % central es "into" y los bordes reordenan.
  *
  * `cards` son las cards candidatas (visibles, no ocultas por la búsqueda) con su rectángulo de layout, incluida la
@@ -113,5 +114,9 @@ export function resolveDrop(
     const dead = target.rect.width * DEAD_ZONE_FRACTION;
     if (x < mid - dead) return { kind: "reorder", targetId: target.id, after: false };
     if (x > mid + dead) return { kind: "reorder", targetId: target.id, after: true };
-    return none;
+
+    const hole = cards.find(c => c.id === draggedId);
+    if (!hole || row.includes(hole)) return none;
+    // Bajando, los de en medio se corren hacia atrás: para quedar en el sitio de la card hay que ir detrás de ella.
+    return { kind: "reorder", targetId: target.id, after: hole.rect.top < target.rect.top };
 }

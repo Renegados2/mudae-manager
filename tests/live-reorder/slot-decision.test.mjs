@@ -8,15 +8,20 @@ import { resolveDrop } from "../../src/grid/dropZone.ts";
 const at = (id, col, row) => ({ id, type: "character", rect: { left: col * 110, top: row * 150, width: 100, height: 140 } });
 const cards = [at(1, 0, 0), at(2, 1, 0), at(3, 2, 0), at(4, 0, 1), at(9, 1, 1)];
 
-test("histéresis: cerca de la mitad de una card el destino no cambia", () => {
+test("histéresis: cerca de la mitad de una card de la misma fila el destino no cambia", () => {
     const y = 70;
     // Mitad de la card 2 = 160. Pequeños movimientos alrededor no deciden nada.
     for (const x of [156, 158, 160, 162, 164]) {
-        assert.deepEqual(resolveDrop(cards, x, y, 9, "character"), { kind: "none" }, `x=${x}`);
+        assert.deepEqual(resolveDrop(cards, x, y, 1, "character"), { kind: "none" }, `x=${x}`);
     }
     // Hay que pasar claramente la mitad.
-    assert.deepEqual(resolveDrop(cards, 140, y, 9, "character"), { kind: "reorder", targetId: 2, after: false });
-    assert.deepEqual(resolveDrop(cards, 180, y, 9, "character"), { kind: "reorder", targetId: 2, after: true });
+    assert.deepEqual(resolveDrop(cards, 140, y, 1, "character"), { kind: "reorder", targetId: 2, after: false });
+    assert.deepEqual(resolveDrop(cards, 180, y, 1, "character"), { kind: "reorder", targetId: 2, after: true });
+});
+
+test("arrastrando recto hacia arriba o abajo, por la mitad de la card, se ocupa su sitio", () => {
+    assert.deepEqual(resolveDrop(cards, 160, 70, 9, "character"), { kind: "reorder", targetId: 2, after: false }); // sube
+    assert.deepEqual(resolveDrop(cards, 50, 220, 1, "character"), { kind: "reorder", targetId: 4, after: true }); // baja
 });
 
 test("finales de fila: la fila la decide la posición real del puntero", () => {

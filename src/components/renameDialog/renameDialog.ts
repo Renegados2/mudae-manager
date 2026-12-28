@@ -46,6 +46,7 @@ export function openRenameDialog(current: string, onRename: (name: string) => Pr
             error.textContent = t.category.renameFailed;
             error.hidden = false;
             input.focus();
+            error.scrollIntoView({ block: 'nearest' }); // con el móvil en horizontal, el teclado deja muy poco a la vista
         }
     });
 

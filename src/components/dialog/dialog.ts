@@ -20,7 +20,17 @@ export function openDialog(title: string, ...content: HTMLElement[]): HTMLDialog
 
     // mousedown y no click: seleccionar texto y soltar fuera no debe cerrarlo.
     dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) dialog.close(); });
+    // El teclado del móvil tapa la página sin encogerla: el diálogo se ajusta a lo que queda a la vista y se desplaza por dentro.
+    const viewport = window.visualViewport;
+    const fit = () => {
+        dialog.style.setProperty('--visible-height', `${viewport!.height * viewport!.scale}px`);
+        const field = document.activeElement;
+        if (field instanceof HTMLInputElement && dialog.contains(field)) field.scrollIntoView({ block: 'nearest' });
+    };
+    viewport?.addEventListener('resize', fit);
+
     dialog.addEventListener('close', () => {
+        viewport?.removeEventListener('resize', fit);
         dialog.remove();
         previousFocus?.focus();
     });
