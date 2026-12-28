@@ -1,6 +1,6 @@
 import Character from "../../domain/character.js";
 import { t } from "../../i18n/index.js";
-import { imageFallback } from "../../lib/imageFallback.js";
+import { setCharacterImage } from "../../lib/characterImage.js";
 import "./characterCard.css";
 
 export class CharacterCard {
@@ -41,8 +41,7 @@ export class CharacterCard {
         img.loading = 'lazy' // antes que src: si no, la descarga empieza ya
         img.className = 'char-img'
         img.alt = name
-        img.addEventListener('error', imageFallback)
-        img.src = imgUrl
+        setCharacterImage(img, imgUrl, name)
 
         const info = document.createElement('div')
         info.className = 'char-info'
