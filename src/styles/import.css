@@ -248,21 +248,6 @@
   border-radius: 4px;
 }
 
-.import-tip details {
-  margin-top: 8px;
-  color: var(--muted);
-}
-
-.import-tip summary {
-  cursor: pointer;
-  color: var(--accent-text);
-  font-weight: 500;
-}
-
-.import-tip details p {
-  margin-top: 6px;
-}
-
 .import-tip a {
   color: var(--accent-text);
   text-decoration: underline;
