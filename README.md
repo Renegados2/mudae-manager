@@ -21,7 +21,7 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 - 📥 **Importar** la lista de `$mmiks` con una animación de progreso y redirección automática al dashboard.
 - 🗄️ **Tener varias colecciones**, una por servidor de Discord, y cambiar de una a otra en la columna de iconos.
 - 💾 **Guardar una copia de seguridad** en un archivo y restaurarla en otro navegador.
-- 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
+- 🃏 **Ver** tus personajes en tarjetas con su kakera y un dibujo con su inicial.
 - ↕️ **Ordenar** arrastrando las tarjetas con el ratón o con el dedo (las demás se apartan en vivo para enseñarte dónde caerá), o con el menú `⋯` de cada tarjeta (arriba, a una posición, abajo).
 - 🗂️ **Agrupar** en categorías que se comportan como canales de Discord (`# nombre`), con portada en mosaico.
 - ✅ **Seleccionar varios** personajes para moverlos o borrarlos de una vez.
@@ -86,7 +86,7 @@ Nombre 103 ka - https://...
 - Al volver a importar, los nuevos se añaden al final y los que ya tienes (también dentro de una categoría) actualizan su kakera e imagen, sin cambiar el orden ni las categorías. Una lista sin kakera no borra el que ya se conoce.
 - Antes de guardar se revisan los cambios. Los personajes que ya no salen en la lista aparecen sin marcar, y solo se borran los que marques. El aviso del dashboard permite recuperarlos (*Undo removal*).
 - Si no se reconoce ningún personaje, o falla el guardado, el botón se sacude, avisa y **no** redirige ni guarda nada.
-- Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS. La web no guarda ninguna; para retirar una, o apagarlas todas, ver `src/env.ts`.
+- La web no carga las imágenes de los personajes: enseña un dibujo con su inicial. El enlace de la lista se guarda, pero no se usa (`characterImages` en `src/env.ts`).
 
 ## 🗄️ Varias colecciones
 
