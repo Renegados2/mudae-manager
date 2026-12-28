@@ -38,9 +38,19 @@ const pageSubtitle = document.querySelector<HTMLElement>('.page-subtitle')
 /** Con el dedo se arrastra manteniendo pulsado, y la pista no cabe en la cabecera. */
 const hasMouse = window.matchMedia('(pointer: fine)').matches
 
+/** Lápiz junto al título: renombra la categoría abierta. En la colección no se ve. */
+const renameButton = document.createElement('button')
+renameButton.type = 'button'
+renameButton.className = 'rename-btn'
+renameButton.textContent = '✎'
+renameButton.hidden = true
+renameButton.addEventListener('click', () => { if (openGroup) renameCategory(openGroup.id!, openGroup.name) })
+document.querySelector('.page-heading')?.after(renameButton)
+
 const HOME_TITLE = pageTitle?.textContent ?? ''
 const HOME_DOCUMENT_TITLE = document.title
 
+let openGroup: Group | undefined // categoría pintada
 let disposeView: (() => void) | null = null
 let renderToken = 0
 let lastViewKey: number | null | undefined // id del canal pintado, null = dashboard global, undefined = aún nada
@@ -95,7 +105,7 @@ function enableView(groupId: number | null, label: string, onBack?: () => void) 
     // El menú devuelve el foco a la card al cerrarse, y el repintado se lo conserva en su sitio nuevo.
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
         moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory,
-        (card, name) => renameCategory(Number(card.dataset.itemId), name))
+        (card) => renameCategory(Number(card.dataset.itemId), nameOf(card)))
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
@@ -157,6 +167,8 @@ async function render() {
     const previousView = lastCollectionId === open.current.id ? lastViewKey : undefined
     lastCollectionId = open.current.id
     lastViewKey = group ? group.id! : null
+    openGroup = group
+    renameButton.hidden = !group
 
     disposeView?.() // corta un arrastre a medias: sus cards pueden cambiar de sitio
     if (previousView !== lastViewKey) characterCardContainer.replaceChildren()
@@ -167,6 +179,8 @@ async function render() {
         characterCardContainer.dataset.empty = t.category.empty
         characterCardContainer.dataset.groupId = String(group.id)
         if (pageTitle) pageTitle.textContent = `# ${group.name}`
+        renameButton.title = t.category.renameLabel(group.name)
+        renameButton.setAttribute('aria-label', renameButton.title)
         baseSubtitle = formatStats(characterStats(group.characters ?? [])) + (hasMouse && group.characters.length > 1 ? t.collection.dragHint : '')
         document.title = t.collection.categoryTitle(group.name)
 

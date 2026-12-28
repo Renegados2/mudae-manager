@@ -50,11 +50,11 @@ export const en = {
         confirmDelete: (name: string, count: number) => `Delete "${name}" and its ${characters(count)}?`,
         deleted: (name: string, count: number) => `Deleted ${name} and its ${characters(count)}.`,
         rename: "Rename…",
-        renameDialog: (name: string) => `Rename category ${name}`,
+        renameTitle: "Rename category",
+        renameLabel: (name: string) => `Rename category ${name}`,
         renameSubmit: "Rename",
         renamed: (name: string) => `Category renamed to ${name}.`,
         renameFailed: "Could not rename it. That name may already be in use.",
-        nameRequired: "Enter a name.",
         fallbackName: "the category",
     },
     card: {

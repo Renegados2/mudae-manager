@@ -5,9 +5,6 @@ import "./cardMenu.css";
 /** Mueve `card` a `position` (1..`total`, contando toda la colección aunque la búsqueda esté filtrando). */
 export type MoveHandler = (card: HTMLElement, position: number, total: number) => Promise<void> | void;
 
-/** Cambia el nombre de una categoría. Si falla (p. ej. el nombre ya existe), el menú se queda abierto y lo dice. */
-export type RenameHandler = (card: HTMLElement, name: string) => Promise<void>;
-
 /** Valida lo escrito en "Move to position…": un entero entre 1 y `max`, o null. */
 export function parsePosition(value: string, max: number): number | null {
     const text = value.trim();
@@ -23,7 +20,7 @@ export function parsePosition(value: string, max: number): number | null {
  * cuando la card tiene el foco. La posición es la real en la colección (incluye las cards ocultas por la búsqueda).
  */
 export function enableCardMenu(
-    container: HTMLElement, onMove: MoveHandler, onMoveToCategory: (card: HTMLElement) => void, onRename: RenameHandler
+    container: HTMLElement, onMove: MoveHandler, onMoveToCategory: (card: HTMLElement) => void, onRename: (card: HTMLElement) => void
 ): () => void {
 
     let menu: HTMLElement | null = null;
@@ -118,7 +115,7 @@ export function enableCardMenu(
         if (card.dataset.itemType === 'character') {
             el.append(item(t.move.category, false, () => { close(true); onMoveToCategory(card); }));
         } else {
-            el.append(item(t.category.rename, false, () => askName(el, card)));
+            el.append(item(t.category.rename, false, () => { close(true); onRename(card); }));
         }
         // El botón de la card ya sabe qué borrar; en táctil no se ve, pero se puede pulsar desde aquí.
         const remove = item(t.card.delete, false, () => { close(true); card.querySelector<HTMLButtonElement>('.delButton')?.click(); });
@@ -148,52 +145,11 @@ export function enableCardMenu(
         el.querySelector<HTMLButtonElement>('.card-menu-item:not(:disabled)')?.focus();
     }
 
-    /** "Move to position…". */
+    /** "Move to position…": el menú pasa a ser un campo numérico; Enter confirma. */
     function askPosition(el: HTMLElement, card: HTMLElement) {
         const { position, total } = positionOf(card);
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.min = '1';
-        input.max = String(total);
-        input.step = '1';
-        input.inputMode = 'numeric';
-        input.value = String(position);
-        ask(el, input, t.move.positionDialog(nameOf(card)), t.move.positionField(total), t.move.submit, () => {
-            const target = parsePosition(input.value, total);
-            if (target === null) return t.move.invalidPosition(total);
-            void move(card, target);
-            return '';
-        });
-    }
-
-    /** "Rename…", en una categoría. */
-    function askName(el: HTMLElement, card: HTMLElement) {
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.maxLength = 60;
-        input.autocomplete = 'off';
-        input.enterKeyHint = 'done';
-        input.value = nameOf(card);
-        ask(el, input, t.category.renameDialog(nameOf(card)), t.category.name, t.category.renameSubmit, async () => {
-            const name = input.value.trim();
-            if (!name) return t.category.nameRequired;
-            try {
-                await onRename(card, name);
-            } catch (err) {
-                console.error("cardMenu: no se pudo renombrar la categoría:", err);
-                return t.category.renameFailed;
-            }
-            if (menu === el) close(true); // antes del repintado, que le conserva el foco a la card
-            return '';
-        });
-    }
-
-    /** El menú pasa a ser un campo; Enter confirma. `onSubmit` devuelve el error que hay que enseñar, o vacío si ha ido bien. */
-    function ask(
-        el: HTMLElement, input: HTMLInputElement, title: string, field: string, submitLabel: string, onSubmit: () => string | Promise<string>
-    ) {
         el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-label', title);
+        el.setAttribute('aria-label', t.move.positionDialog(nameOf(card)));
 
         const form = document.createElement('form');
         form.className = 'card-menu-form';
@@ -201,8 +157,15 @@ export function enableCardMenu(
 
         const label = document.createElement('label');
         label.className = 'card-menu-label';
-        label.textContent = field;
+        label.textContent = t.move.positionField(total);
+        const input = document.createElement('input');
+        input.type = 'number';
         input.className = 'card-menu-input';
+        input.min = '1';
+        input.max = String(total);
+        input.step = '1';
+        input.inputMode = 'numeric';
+        input.value = String(position);
         const error = document.createElement('p');
         error.className = 'card-menu-error';
         error.id = 'card-menu-error';
@@ -213,16 +176,19 @@ export function enableCardMenu(
         const submit = document.createElement('button');
         submit.type = 'submit';
         submit.className = 'card-menu-submit';
-        submit.textContent = submitLabel;
+        submit.textContent = t.move.submit;
 
         form.append(label, error, submit);
-        form.addEventListener('submit', async (e) => {
+        form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const problem = await onSubmit();
-            if (!problem) return;
-            input.setAttribute('aria-invalid', 'true');
-            error.textContent = problem;
-            input.focus();
+            const target = parsePosition(input.value, total);
+            if (target === null) {
+                input.setAttribute('aria-invalid', 'true');
+                error.textContent = t.move.invalidPosition(total);
+                input.focus();
+                return;
+            }
+            void move(card, target);
         });
         input.addEventListener('input', () => {
             input.removeAttribute('aria-invalid');
