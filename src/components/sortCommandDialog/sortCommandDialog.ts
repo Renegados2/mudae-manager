@@ -1,6 +1,7 @@
 import DashboardItem from "../../domain/dashboardItem.js";
 import { buildSortCommands, flattenNames, MAX_COMMAND_LENGTH, SortCommands } from "../../domain/sortCommand.js";
 import { t } from "../../i18n/index.js";
+import { showToast } from "../toast/toast.js";
 import "./sortCommandDialog.css";
 
 /** Añade el botón "Sort command" a `parent` (la cabecera). Al pulsarlo lee el orden actual y muestra los comandos. */
@@ -16,8 +17,13 @@ export function mountSortCommandButton(
     button.className = 'sort-command-btn';
     button.textContent = t.sort.title;
     button.addEventListener('click', async () => {
-        const names = flattenNames(await getItems());
-        showSortCommandsDialog(buildSortCommands(names), names.length);
+        try {
+            const names = flattenNames(await getItems());
+            showSortCommandsDialog(buildSortCommands(names), names.length);
+        } catch (err) {
+            console.error("sortCommandDialog: no se pudo leer la colección:", err);
+            showToast(t.sort.failed);
+        }
     });
 
     parent.appendChild(button);
@@ -60,12 +66,13 @@ export function showSortCommandsDialog(result: SortCommands, totalCharacters: nu
     close.addEventListener('click', () => dialog.close());
     dialog.appendChild(close);
 
-    // Clic en el fondo (fuera del contenido) cierra; al cerrar se elimina del DOM.
-    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    // Pulsar en el fondo cierra (mousedown: seleccionar el comando y soltar fuera no debe cerrarlo); al cerrar se elimina del DOM.
+    dialog.addEventListener('mousedown', (e) => { if (e.target === dialog) dialog.close(); });
     dialog.addEventListener('close', () => dialog.remove());
 
     document.body.appendChild(dialog);
     dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>('.sort-copy')?.focus(); // si no, el foco va al texto y lo desplaza
     return dialog;
 }
 
@@ -95,7 +102,9 @@ function renderCommand(command: string, index: number, total: number): HTMLEleme
     copy.addEventListener('click', async () => {
         const ok = await copyText(command, textarea);
         copy.textContent = ok ? t.sort.copied : t.sort.copyFailed;
-        setTimeout(() => { copy.textContent = t.sort.copy; }, 1500);
+        // Con varios comandos hay que saber por cuál se va: el ya copiado se queda marcado.
+        if (ok) section.classList.add('is-copied');
+        setTimeout(() => { copy.textContent = section.classList.contains('is-copied') ? t.sort.copyAgain : t.sort.copy; }, 1500);
     });
 
     section.append(head, textarea, copy);

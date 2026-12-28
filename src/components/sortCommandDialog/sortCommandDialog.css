@@ -99,7 +99,8 @@
   background: var(--accent-hover);
 }
 
-.sort-dialog-close {
+.sort-dialog-close,
+.is-copied .sort-copy {
   background: var(--surface-active);
 }
 

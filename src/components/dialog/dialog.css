@@ -42,6 +42,12 @@
 }
 
 @media (hover: none), (pointer: coarse) {
+  /* Arriba, para que no lo tape el teclado (el alto a la vista lo pone dialog.ts) */
+  .app-dialog {
+    margin-top: 12px;
+    max-height: calc(var(--visible-height, 100dvh) - 24px);
+  }
+
   .app-dialog-close {
     width: 44px;
     height: 44px;

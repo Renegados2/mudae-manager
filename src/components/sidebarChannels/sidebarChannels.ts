@@ -14,9 +14,10 @@ import "./sidebarChannels.css";
  * - Soltar un personaje de una categoría sobre "Characters" lo devuelve al dashboard global.
  *   El arrastre es de la cuadrícula (utils/dragSort.ts): aquí solo se escuchan sus eventos y se mira qué enlace
  *   queda bajo el puntero por su rectángulo (si la barra está oculta, ninguno: el arrastre sigue en la cuadrícula).
+ * Devuelve una función que vuelve a leer la lista.
  */
-export function mountChannelList(nav: HTMLElement | null): void {
-    if (!nav) return;
+export function mountChannelList(nav: HTMLElement | null): () => void {
+    if (!nav) return () => {};
 
     const onIndex = document.getElementById('character-card-container') !== null;
     const home = nav.querySelector<HTMLAnchorElement>('a.nav-item[href="/"]');
@@ -93,6 +94,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
 
     if (home && onIndex) {
         home.addEventListener('click', (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return; // abrir en otra pestaña
             e.preventDefault();
             if (currentChannelId() !== null && collectionId !== undefined) location.hash = collectionHash(collectionId);
         });
@@ -164,7 +166,11 @@ export function mountChannelList(nav: HTMLElement | null): void {
         input.enterKeyHint = 'done'; // si no, el teclado del móvil pone "Siguiente", que salta de campo sin mandar Enter
         input.placeholder = t.category.placeholder;
         input.setAttribute('aria-label', t.category.name);
-        row.append(hash, input);
+        // Debajo del campo y no en un aviso: en el móvil, el menú lateral abierto lo taparía.
+        const error = document.createElement('p');
+        error.className = 'channel-error';
+        error.setAttribute('role', 'alert');
+        row.append(hash, input, error);
         list.after(row);
         input.focus();
 
@@ -176,7 +182,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
             row.remove();
         };
 
-        input.addEventListener('input', () => { input.classList.remove('is-invalid'); input.title = ''; });
+        input.addEventListener('input', () => { input.classList.remove('is-invalid'); error.textContent = ''; });
         input.addEventListener('keydown', async (e) => {
             if (e.key === 'Escape') {
                 e.preventDefault(); // que no cierre también el menú del móvil
@@ -195,7 +201,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
                 else location.href = '/' + hash;
             } catch (err) {
                 input.classList.add('is-invalid');
-                input.title = t.category.createFailed;
+                error.textContent = t.category.createFailed;
                 console.error("sidebarChannels: no se pudo crear la categoría:", err);
             }
         });
@@ -209,5 +215,6 @@ export function mountChannelList(nav: HTMLElement | null): void {
         // Solo se repinta al cambiar de colección: así el enlace pulsado no pierde el foco.
         if ((await openCollection()).current.id !== collectionId) void refresh();
     });
-    refresh();
+    void refresh();
+    return () => { void refresh(); };
 }

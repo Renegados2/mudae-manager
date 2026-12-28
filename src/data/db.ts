@@ -31,6 +31,8 @@ export function getDatabase(): Promise<IDBDatabase> {
             const db = request.result;
             // No bloquear a una pestaña que traiga una versión más nueva.
             db.onversionchange = () => { db.close(); connection = null; };
+            // El navegador puede cortar la conexión (iOS lo hace en segundo plano): la siguiente lectura abre otra.
+            db.onclose = () => { connection = null; };
             resolve(db);
         };
     });

@@ -2,7 +2,7 @@
 // Riesgo que cubre: mover, ordenar o deshacer muchos personajes a la vez pierde alguno, desordena la colección o mueve las categorías.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { deleteItems, moveCharacters, moveItem, restoreOrder, restoreRemoved, sortItems } from "../../src/domain/operations.ts";
+import { deleteItems, moveCharacters, moveItem, renameGroup, restoreOrder, restoreRemoved, sortItems } from "../../src/domain/operations.ts";
 
 const character = (id, name, kakera = 1) => ({ id, name, kakera, imgUrl: "x" });
 const top = (id, name, kakera) => ({ type: "character", ...character(id, name, kakera) });
@@ -77,4 +77,12 @@ test("las categorías se ordenan con los personajes, delante o detrás, y se pue
         assert.deepEqual(shape(sorted), expected);
         assert.deepEqual(shape(restoreOrder(sorted, items, null, options)), shape(items));
     }
+});
+
+test("renombrar una categoría solo la cambia a ella y no admite un nombre que ya existe", () => {
+    const after = renameGroup(before, 3, "top");
+    assert.deepEqual(shape(after), ["b", "Á", "top(Z,Y,X)", "C", "a10", "a9"]);
+    assert.ok(after.every((item, i) => item.id === 3 || item === before[i]));
+    assert.throws(() => renameGroup(before, 3, "C"));
+    assert.ok(renameGroup(before, 3, "favs").every((item, i) => item === before[i]));
 });

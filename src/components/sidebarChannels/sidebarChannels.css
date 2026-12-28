@@ -61,6 +61,7 @@
 
 .channel-new {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
@@ -78,6 +79,17 @@
 
 .channel-input.is-invalid {
   border-color: var(--danger);
+}
+
+.channel-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #f38688;
+  font-size: 12px;
+}
+
+.channel-error:empty {
+  display: none;
 }
 
 .channel-count {

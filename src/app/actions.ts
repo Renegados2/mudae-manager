@@ -1,12 +1,13 @@
 import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
+import { openRenameDialog } from "../components/renameDialog/renameDialog.js";
 import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
 import { deleteCollection, getAll, restoreCollection, update } from "../data/collectionStore.js";
 import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, restoreOrder, restoreRemoved,
-    sortItems, SortOptions,
+    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreOrder,
+    restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
@@ -250,6 +251,16 @@ export async function createCategory(name: string): Promise<Group> {
     const items = await changeItems(current => createGroup(current, name));
     notifyDataChanged();
     return items.find((i): i is Group => i.type === "group" && i.name === name)!;
+}
+
+/** Pregunta el nombre nuevo de una categoría y se lo pone. */
+export function renameCategory(id: number, current: string): void {
+    if (document.querySelector("dialog[open]")) return;
+    openRenameDialog(current, async (name) => {
+        await changeItems(items => renameGroup(items, id, name));
+        announce(t.category.renamed(name));
+        notifyDataChanged();
+    });
 }
 
 /** Crea o guarda una colección. Devuelve su id; abrirla o repintar es cosa de quien llama. */

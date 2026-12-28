@@ -6,8 +6,8 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { openCollection, OpenCollection, openItems } from "../app/collections.js";
+import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
+import { followOutsideChanges, openCollection, OpenCollection, openItems } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { takeJump } from "../app/jump.js";
@@ -38,9 +38,19 @@ const pageSubtitle = document.querySelector<HTMLElement>('.page-subtitle')
 /** Con el dedo se arrastra manteniendo pulsado, y la pista no cabe en la cabecera. */
 const hasMouse = window.matchMedia('(pointer: fine)').matches
 
+/** Lápiz junto al título: renombra la categoría abierta. En la colección no se ve. */
+const renameButton = document.createElement('button')
+renameButton.type = 'button'
+renameButton.className = 'rename-btn'
+renameButton.textContent = '✎'
+renameButton.hidden = true
+renameButton.addEventListener('click', () => { if (openGroup) renameCategory(openGroup.id!, openGroup.name) })
+document.querySelector('.page-heading')?.after(renameButton)
+
 const HOME_TITLE = pageTitle?.textContent ?? ''
 const HOME_DOCUMENT_TITLE = document.title
 
+let openGroup: Group | undefined // categoría pintada
 let disposeView: (() => void) | null = null
 let renderToken = 0
 let lastViewKey: number | null | undefined // id del canal pintado, null = dashboard global, undefined = aún nada
@@ -81,7 +91,11 @@ function showJump() {
 
 /** Activa el arrastre, el teclado y el menú sobre las cards pintadas (`groupId`: la categoría abierta, o null). */
 function enableView(groupId: number | null, label: string, onBack?: () => void) {
-    const disposeDrag = enableDragSort(characterCardContainer, async (id, position) => { await saveOrder(id, groupId, position) })
+    const disposeDrag = enableDragSort(characterCardContainer, async (id, position) => {
+        const items = await saveOrder(id, groupId, position)
+        // Las categorías de la barra lateral siguen el orden de la colección. No se repinta la cuadrícula: ya está en orden.
+        if (items.some(i => i.id === id && i.type === 'group')) refreshChannels()
+    })
     const pickCategory = (card: HTMLElement) => { void chooseCategory([Number(card.dataset.itemId)], nameOf(card), groupId) }
     const disposeKeys = enableGridKeyboard(characterCardContainer, {
         label,
@@ -90,7 +104,8 @@ function enableView(groupId: number | null, label: string, onBack?: () => void) 
     })
     // El menú devuelve el foco a la card al cerrarse, y el repintado se lo conserva en su sitio nuevo.
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
-        moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory)
+        moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory,
+        (card) => renameCategory(Number(card.dataset.itemId), nameOf(card)))
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
@@ -152,6 +167,8 @@ async function render() {
     const previousView = lastCollectionId === open.current.id ? lastViewKey : undefined
     lastCollectionId = open.current.id
     lastViewKey = group ? group.id! : null
+    openGroup = group
+    renameButton.hidden = !group
 
     disposeView?.() // corta un arrastre a medias: sus cards pueden cambiar de sitio
     if (previousView !== lastViewKey) characterCardContainer.replaceChildren()
@@ -162,7 +179,9 @@ async function render() {
         characterCardContainer.dataset.empty = t.category.empty
         characterCardContainer.dataset.groupId = String(group.id)
         if (pageTitle) pageTitle.textContent = `# ${group.name}`
-        baseSubtitle = formatStats(characterStats(group.characters ?? [])) + (hasMouse ? t.collection.dragHint : '')
+        renameButton.title = t.category.renameLabel(group.name)
+        renameButton.setAttribute('aria-label', renameButton.title)
+        baseSubtitle = formatStats(characterStats(group.characters ?? [])) + (hasMouse && group.characters.length > 1 ? t.collection.dragHint : '')
         document.title = t.collection.categoryTitle(group.name)
 
         renderCards(group.characters ?? [], characterCardContainer, (item) => { void deleteCard(item, group.id!) })
@@ -200,6 +219,7 @@ async function render() {
 
 window.addEventListener('hashchange', render)
 onDataChanged(render)
+followOutsideChanges()
 // Soltar un personaje en el centro de una card de categoría lo mete dentro (la cuadrícula no reordena).
 characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
     const drop = (e as CustomEvent<DropDetail>).detail
@@ -213,7 +233,7 @@ characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
-mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
 // La barra de búsqueda va antes que los botones: el CSS los coloca por orden.
