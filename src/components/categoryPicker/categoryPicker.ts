@@ -21,6 +21,8 @@ export interface PickerConfig<T> {
     paint: (row: HTMLElement, option: T) => void;
     /** Texto bajo la lista, según cuántos se han encontrado. Vacío = nada. */
     message: (query: string, found: number) => string;
+    /** Con el dedo, no abrir el teclado hasta que se toque el filtro: para listas que casi siempre caben. */
+    keyboardOnDemand?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function openPicker<T>(config: PickerConfig<T>): Promise<T | null> {
         input.placeholder = config.placeholder;
         input.autocomplete = 'off';
         input.spellcheck = false;
+        input.enterKeyHint = 'go';
         input.setAttribute('role', 'combobox');
         input.setAttribute('aria-expanded', 'true');
         input.setAttribute('aria-controls', 'picker-list');
@@ -123,7 +126,12 @@ export function openPicker<T>(config: PickerConfig<T>): Promise<T | null> {
         message.hidden = true;
         document.body.appendChild(dialog);
         dialog.showModal();
-        input.focus();
+        if (config.keyboardOnDemand && window.matchMedia?.('(pointer: coarse)').matches) {
+            heading.tabIndex = -1;
+            heading.focus();
+        } else {
+            input.focus();
+        }
 
         if (Array.isArray(config.options)) {
             options = config.options;
@@ -146,6 +154,7 @@ export function openCategoryPicker(title: string, options: PickerOption[]): Prom
         title,
         placeholder: t.picker.filter,
         options,
+        keyboardOnDemand: true,
         search: (all, query) => all.filter(o => matchesQuery(query, o.label)),
         paint: (row, option) => { row.textContent = option.id === null ? option.label : `# ${option.label}`; },
         message: (_query, found) => found === 0 ? t.picker.empty : '',

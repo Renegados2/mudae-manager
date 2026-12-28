@@ -120,6 +120,14 @@
   color: #fff;
 }
 
-@media (max-width: 900px) {
-  .channel-section { width: 100%; }
+@media (hover: none), (pointer: coarse) {
+  .channel-section-head {
+    padding-right: 0;
+  }
+
+  .channel-add {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
 }

@@ -24,6 +24,13 @@
   }
 }
 
+/* En un teléfono, siempre dos columnas: con el mínimo de arriba, los de 360 px se quedaban en una */
+@media (max-width: 480px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* El arrastre de cards (cursor, hueco, fantasma) está en drag.css */
 
 

@@ -149,7 +149,8 @@ export function mountChannelList(nav: HTMLElement | null): void {
 
     // ---- crear categoría
     function startCreate() {
-        if (section.querySelector('.channel-new')) return;
+        const open = section.querySelector<HTMLInputElement>('.channel-input');
+        if (open) { open.focus(); return; }
 
         const row = document.createElement('div');
         row.className = 'channel-new';
@@ -160,6 +161,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
         input.className = 'channel-input';
         input.type = 'text';
         input.maxLength = 60;
+        input.enterKeyHint = 'done'; // si no, el teclado del móvil pone "Siguiente", que salta de campo sin mandar Enter
         input.placeholder = t.category.placeholder;
         input.setAttribute('aria-label', t.category.name);
         row.append(hash, input);
@@ -167,14 +169,19 @@ export function mountChannelList(nav: HTMLElement | null): void {
         input.focus();
 
         // Quitar la fila le quita el foco al campo: sin soltar antes el `blur`, se borraría dos veces y fallaría.
+        // Con un nombre escrito no se quita sola: se perdería sin avisar.
+        const onBlur = () => { if (!input.value.trim()) cancel(); };
         const cancel = () => {
-            input.removeEventListener('blur', cancel);
+            input.removeEventListener('blur', onBlur);
             row.remove();
         };
 
         input.addEventListener('input', () => { input.classList.remove('is-invalid'); input.title = ''; });
         input.addEventListener('keydown', async (e) => {
-            if (e.key === 'Escape') return cancel();
+            if (e.key === 'Escape') {
+                e.preventDefault(); // que no cierre también el menú del móvil
+                return cancel();
+            }
             if (e.key !== 'Enter') return;
             e.preventDefault();
 
@@ -192,7 +199,7 @@ export function mountChannelList(nav: HTMLElement | null): void {
                 console.error("sidebarChannels: no se pudo crear la categoría:", err);
             }
         });
-        input.addEventListener('blur', cancel);
+        input.addEventListener('blur', onBlur);
     }
     add.addEventListener('click', startCreate);
 

@@ -15,8 +15,11 @@
 
 <body>
     <div class="app-shell">
-        {{sidebar}}
+        <div class="side-menu" id="side-menu" popover>
+            {{sidebar}}
+        </div>
         <div class="main-pane">
+            {{topbar}}
             <main class="page-content">
                 <article class="guide">
                     <h1>{{sortHeading}}</h1>

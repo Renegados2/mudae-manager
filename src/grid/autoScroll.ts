@@ -55,8 +55,11 @@ export function createAutoScroller(scroller: HTMLElement | null, onScroll: () =>
     let pointerY = 0;
     const max = prefersReducedMotion() ? SCROLL_MAX / REDUCED_MOTION_DIVISOR : SCROLL_MAX;
 
+    const header = document.querySelector(".content-header");
+
     const bounds = (): { top: number; bottom: number } => {
-        if (!scroller) return { top: 0, bottom: window.innerHeight };
+        // La cabecera se queda fija y tapa el principio de la ventana: el borde de arriba es el suyo.
+        if (!scroller) return { top: header?.getBoundingClientRect().bottom ?? 0, bottom: window.innerHeight };
         const r = scroller.getBoundingClientRect();
         return { top: Math.max(r.top, 0), bottom: Math.min(r.bottom, window.innerHeight) };
     };

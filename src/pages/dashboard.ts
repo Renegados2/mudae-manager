@@ -17,6 +17,7 @@ import { mountAutoSortButton } from "../components/autoSort/autoSort.js";
 import { mountSortCommandButton } from "../components/sortCommandDialog/sortCommandDialog.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
+import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
@@ -33,6 +34,9 @@ const FOUND_MS = 2000
 const characterCardContainer: HTMLDivElement = document.getElementById(cardContainerID) as HTMLDivElement
 const pageTitle = document.querySelector<HTMLElement>('.page-title')
 const pageSubtitle = document.querySelector<HTMLElement>('.page-subtitle')
+
+/** Con el dedo se arrastra manteniendo pulsado, y la pista no cabe en la cabecera. */
+const hasMouse = window.matchMedia('(pointer: fine)').matches
 
 const HOME_TITLE = pageTitle?.textContent ?? ''
 const HOME_DOCUMENT_TITLE = document.title
@@ -158,7 +162,7 @@ async function render() {
         characterCardContainer.dataset.empty = t.category.empty
         characterCardContainer.dataset.groupId = String(group.id)
         if (pageTitle) pageTitle.textContent = `# ${group.name}`
-        baseSubtitle = t.collection.categorySubtitle(formatStats(characterStats(group.characters ?? [])))
+        baseSubtitle = formatStats(characterStats(group.characters ?? [])) + (hasMouse ? t.collection.dragHint : '')
         document.title = t.collection.categoryTitle(group.name)
 
         renderCards(group.characters ?? [], characterCardContainer, (item) => { void deleteCard(item, group.id!) })
@@ -210,6 +214,7 @@ characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
 // La barra de búsqueda va antes que los botones: el CSS los coloca por orden.
 mountSearchBar(document.querySelector<HTMLElement>('.content-header'), characterCardContainer)

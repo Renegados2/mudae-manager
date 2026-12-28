@@ -17,6 +17,10 @@
   font-size: 16px;
 }
 
+.picker-title:focus {
+  outline: none;
+}
+
 .picker-input {
   width: 100%;
   box-sizing: border-box;
@@ -46,6 +50,21 @@
   border-radius: var(--radius-sm);
   color: var(--text-normal);
   cursor: pointer;
+}
+
+@media (hover: none), (pointer: coarse) {
+  /* Arriba y sin pasar de media pantalla: así no lo tapa el teclado */
+  .picker-dialog {
+    margin-top: 12px;
+  }
+
+  .picker-list {
+    max-height: 30vh;
+  }
+
+  .picker-option {
+    padding-block: 12px;
+  }
 }
 
 .picker-option:hover,

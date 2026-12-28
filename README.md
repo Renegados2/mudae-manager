@@ -105,7 +105,7 @@ El botón **Backup** de la barra lateral descarga un archivo con todas tus colec
 
 ## 🗂️ Categorías (canales)
 
-Las categorías aparecen en la barra lateral como `# nombre`, igual que los canales de Discord.
+Las categorías aparecen en la barra lateral como `# nombre`, igual que los canales de Discord. En el móvil, la barra y las colecciones están en el menú `☰`.
 
 - **Crear:** pulsa `+` junto a *Categories*, escribe el nombre y Enter.
 - **Meter un personaje:** arrástralo sobre el canal de la barra lateral (su contador sube +1 mientras estás encima) o suéltalo en el centro de la tarjeta de la categoría (se resalta con *Add to #nombre*). Para sacarlo, arrástralo desde el canal sobre *Characters*. También con la tecla `M`.
@@ -130,7 +130,7 @@ Todo borrado, de un personaje, una categoría o una colección, se puede **desha
 - Mientras arrastras, la tarjeta deja un **hueco** con borde discontinuo y las demás se apartan con una animación suave: lo que ves es el orden final. Suelta para guardarlo; `Esc` o soltar fuera de la cuadrícula la devuelve a su sitio sin guardar nada.
 - Cerca del borde superior o inferior de la ventana la página hace **scroll sola**, más rápido cuanto más cerca.
 - Sobre una **categoría**: el 40 % central de su tarjeta mete el personaje dentro (tras un instante, para que pasar por encima no lo active); los bordes reordenan. Una categoría no entra en otra.
-- **Sin arrastrar:** el botón `⋯` de la tarjeta (o la tecla `.`) abre *Move to top*, *Move to position…*, *Move to bottom* y, en un personaje, *Move to category…*. La posición es la de la colección completa aunque la búsqueda esté filtrando.
+- **Sin arrastrar:** el botón `⋯` de la tarjeta (o la tecla `.`) abre *Move to top*, *Move to position…*, *Move to bottom* y, en un personaje, *Move to category…*; también *Delete*. Con el dedo, borrar está solo en este menú. La posición es la de la colección completa aunque la búsqueda esté filtrando.
 - **Automático:** *Sort by…* ordena una vez la vista abierta por kakera o por nombre, en ascendente o descendente. Tú eliges si las categorías se quedan en su puesto, se ordenan con los personajes (por su kakera total o su nombre) o van al principio o al final, y si se ordena también dentro de ellas. Sustituye tu orden manual, pero *Undo* lo recupera mientras se ve el aviso.
 - Con `prefers-reduced-motion` no hay animaciones: solo el cambio de orden.
 

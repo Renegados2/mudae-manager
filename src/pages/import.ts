@@ -12,6 +12,7 @@ import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { importReview } from "../components/importReview/importReview.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
+import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 import { t } from "../i18n/index.js";
@@ -195,3 +196,4 @@ mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
+mountSideMenu(document.getElementById('side-menu'))

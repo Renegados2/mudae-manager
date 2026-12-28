@@ -1,5 +1,6 @@
 /* Presentación de la portada: se ve mientras no hay colección (`data-has-collection`, ver app/intro.ts). */
 html[data-has-collection] .intro,
+html[data-has-collection] .topbar,
 html:not([data-has-collection]) .content-header,
 html:not([data-has-collection]) .card-grid {
   display: none;
