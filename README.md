@@ -11,14 +11,14 @@
 
 </div>
 
-Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo en tu navegador y organízalo con tarjetas, categorías tipo canal de Discord, búsqueda y un generador del comando `$sm`.
+Gestor local de personajes de Mudae: importa el resultado de `$mmi-ks`, guárdalo en tu navegador y organízalo con tarjetas, categorías tipo canal de Discord, búsqueda y un generador del comando `$sm`.
 
 > [!NOTE]
 > Aplicación 100% frontend, sin backend ni dependencias de la app. Los datos viven en el IndexedDB de tu navegador.
 
 ## ✨ Qué puedes hacer
 
-- 📥 **Importar** la lista de `$mmiks` con una animación de progreso y redirección automática al dashboard.
+- 📥 **Importar** la lista de `$mmi-ks` con una animación de progreso y redirección automática al dashboard.
 - 🗄️ **Tener varias colecciones**, una por servidor de Discord, y cambiar de una a otra en la columna de iconos.
 - 💾 **Guardar una copia de seguridad** en un archivo y restaurarla en otro navegador.
 - 🃏 **Ver** tus personajes en tarjetas con su imagen y su kakera.
@@ -32,7 +32,7 @@ Gestor local de personajes de Mudae: importa el resultado de `$mmiks`, guárdalo
 
 ```mermaid
 flowchart LR
-    D["Discord · $mmiks"] -->|copiar y pegar| I["Importar"]
+    D["Discord · $mmi-ks"] -->|copiar y pegar| I["Importar"]
     I -->|parser| DB[("IndexedDB · MudaeManager")]
     DB --> H["Dashboard · tarjetas, categorías, búsqueda"]
     H -->|tu orden| S["Sort command · $sm ..."]
@@ -53,8 +53,8 @@ Abre `http://localhost:3000`:
 | Página | URL | Descripción |
 | --- | --- | --- |
 | Dashboard | `/` o `/index.html` | Tarjetas, categorías, búsqueda y *Sort command* |
-| Importar | `/import.html` | Pegar el resultado de `$mmiks` |
-| Guías | `/guides/export-mudae-list` y `/guides/sort-mudae-harem` | Exportar con `$mmiks` y ordenar con `$sm` (en inglés) |
+| Importar | `/import.html` | Pegar el resultado de `$mmi-ks` |
+| Guías | `/guides/export-mudae-list` y `/guides/sort-mudae-harem` | Exportar con `$mmi-ks` y ordenar con `$sm` (en inglés) |
 
 Con la colección vacía, la portada enseña una presentación de la app.
 
@@ -64,11 +64,9 @@ Con la colección vacía, la portada enseña una presentación de la app.
 ## 📥 Importar tus personajes
 
 > [!TIP]
-> **Antes de copiar la lista**, desactiva en Discord **Ajustes › Apariencia › Mostrar inserciones y vistas previas de enlaces** (*Settings › Appearance › Show embeds and link previews*). Así los enlaces se quedan como texto plano y la lista de `$mmiks` es fácil de seleccionar y copiar. Vuelve a activarlo al terminar: en algunas versiones, con el ajuste apagado Discord también oculta los embeds que envían los bots.
->
-> La opción cambia de sitio según la versión de Discord: búscala en *Apariencia*, *Chat* o *Text & Images*.
+> Usa `$mmi-ks`, con el guion: así Discord enseña los enlaces sin cargar las imágenes y la lista es fácil de seleccionar y copiar. Las listas de `$mmiks` también valen.
 
-1. En Discord, ejecuta `$mmiks` y copia el resultado.
+1. En Discord, ejecuta `$mmi-ks` y copia el resultado.
 2. Entra en `/import.html`.
 3. Pega el texto y pulsa **Add characters**.
 4. El botón muestra el progreso; al terminar verás un resumen (por ejemplo, *12 new, 3 updated*) y la app te lleva al dashboard, donde el mismo resumen aparece unos segundos en un aviso.
@@ -86,7 +84,7 @@ Nombre 103 ka - https://...
 - Al volver a importar, los nuevos se añaden al final y los que ya tienes (también dentro de una categoría) actualizan su kakera e imagen, sin cambiar el orden ni las categorías. Una lista sin kakera no borra el que ya se conoce.
 - Antes de guardar se revisan los cambios. Los personajes que ya no salen en la lista aparecen sin marcar, y solo se borran los que marques. El aviso del dashboard permite recuperarlos (*Undo removal*).
 - Si no se reconoce ningún personaje, o falla el guardado, el botón se sacude, avisa y **no** redirige ni guarda nada.
-- Las imágenes pasan por un proxy (`images.weserv.nl`) para evitar problemas de CORS. La web no guarda ninguna; para retirar una, o apagarlas todas, ver `src/env.ts`.
+- Las imágenes de `mudae.net` se piden directamente, con su permiso; las de otros sitios (como Imgur), o si Mudae no responde, pasan por un proxy (`images.weserv.nl`). La web no guarda ninguna; para retirar una, o apagarlas todas, ver `src/env.ts`.
 
 ## 🗄️ Varias colecciones
 
