@@ -151,6 +151,10 @@
   font-size: 12px;
 }
 
+.sidebar-hint + .sidebar-hint {
+  margin-top: 4px;
+}
+
 .sidebar-guide {
   display: block;
   width: fit-content;

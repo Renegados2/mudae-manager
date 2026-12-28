@@ -59,6 +59,7 @@ Todo el código está en `src/`. El plan por fases y las reglas entre capas: htt
 - **Saltos de línea**: casi todos los `.ts` y los HTML están en CRLF; `tests/` en LF; los CSS varían. Conserva los de cada archivo al editar (no normalices).
 - **`dist/` y git**: `dist/` no se sube; Cloudflare compila al publicar.
 - `src/env.ts` tiene `debug = false`.
+- **Código publicado**: `protectBuild` (`vite.config.ts`) ofusca al compilar `parser`, `importDiff`, `operations` y `sortCommand`, quita los comentarios de los scripts del HTML y pone el aviso de derechos. El repositorio, `npm run dev` y los tests usan el código legible. Si uno de esos archivos cambia de nombre, actualiza `PROTECTED`. `javascript-obfuscator` va con versión exacta: al subirla, prueba en la web compilada importar, ordenar y el `$sm`.
 - Texto del usuario/personaje: se pinta con `textContent`, nunca con `innerHTML`, para evitar inyección.
 - Módulos: ES modules con extensión `.js` en los imports de los `.ts`.
 - Mantén los cambios mínimos: el usuario prefiere tocar el menor número de archivos posible.
