@@ -10,7 +10,7 @@ export interface ParsedList {
     unrecognized: string[];
 }
 
-/** Lee el texto de `$mmiks`: una línea por personaje, `Nombre 1.884 ka - https://…`. */
+/** Lee el texto de `$mmi-ks`: una línea por personaje, `Nombre 1.884 ka - https://…`. */
 export function parseCharacterList(rawInput: string): ParsedList {
     const characters = new Map<string, Character>();
     const unrecognized: string[] = [];
