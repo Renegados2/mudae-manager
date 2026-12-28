@@ -18,7 +18,7 @@ export const topbarHtml = `<div class="topbar">
 /** Barra lateral de todas las páginas. Se inserta al compilar (vite.config.ts): así está en el HTML desde el principio. */
 export const sidebarHtml = `<aside class="sidebar">
     <div class="sidebar-brand">
-        <div class="brand-icon" aria-hidden="true">MM</div>
+        <img class="brand-icon" src="/assets/logo.svg" alt="" width="40" height="40">
         <div class="brand-text">
             <p class="brand-name">Mudae Manager</p>
             <p class="brand-sub">{{collection}}</p>

@@ -37,7 +37,8 @@ const htmlTexts = {
                 if (!(key in texts)) throw new Error(`Falta el texto "${key}" en src/i18n/`);
                 return texts[key];
             });
-            return filled.replace("</head>", () => `    ${openGraph(filled)}</head>`);
+            return filled.replace("</head>", () => `    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    ${openGraph(filled)}</head>`);
         },
     },
 };
