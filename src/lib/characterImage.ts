@@ -14,6 +14,8 @@ export function setCharacterImage(img: HTMLImageElement, url: string, name: stri
         img.src = url;
     };
     img.addEventListener("error", onError, { once: true });
+    // Mudae rechaza las imágenes pedidas desde otra web si la petición dice de cuál viene. Siempre antes que src.
+    img.referrerPolicy = "no-referrer";
     img.src = direct;
 }
 
