@@ -22,6 +22,7 @@ export interface SelectionOptions {
     /** Mover los elegidos (ids en el orden de la vista). */
     onMove: (ids: number[]) => void;
     onDelete: (ids: number[]) => void;
+    onCopy: (ids: number[]) => void;
 }
 
 const isCharacter = (card: HTMLElement) => card.dataset.itemType === "character";
@@ -58,8 +59,9 @@ export function mountSelection(header: HTMLElement | null, container: HTMLElemen
     const allButton = button(t.select.all, "btn-secondary", () => toggleAll());
     const moveButton = button(t.select.move, "btn-primary", () => options.onMove(selectedIds()));
     const deleteButton = button(t.select.delete, "btn-danger", () => options.onDelete(selectedIds()));
+    const copyButton = button(t.copy.button, "btn-secondary", () => options.onCopy(selectedIds()));
     const doneButton = button(t.select.done, "btn-secondary", () => stop());
-    bar.append(count, allButton, moveButton, deleteButton, doneButton);
+    bar.append(count, allButton, moveButton, copyButton, deleteButton, doneButton);
 
     const characterCards = () => topLevelCards(container).filter(isCharacter);
     const selectedIds = () => characterCards().map(idOf).filter(id => selected.has(id));
@@ -89,8 +91,8 @@ export function mountSelection(header: HTMLElement | null, container: HTMLElemen
         allButton.textContent = allSelected(visible) ? t.select.none : t.select.all;
         allButton.disabled = visible.length === 0 && selected.size === 0;
         // Un botón que se desactiva pierde el foco: se queda en la barra.
-        if (selected.size === 0 && (document.activeElement === moveButton || document.activeElement === deleteButton)) doneButton.focus();
-        moveButton.disabled = deleteButton.disabled = selected.size === 0;
+        if (selected.size === 0 && ([moveButton, copyButton, deleteButton].includes(document.activeElement as HTMLButtonElement))) doneButton.focus();
+        moveButton.disabled = copyButton.disabled = deleteButton.disabled = selected.size === 0;
     }
 
     /** Con todo lo visible ya elegido (o sin nada visible), el botón pasa a vaciar la selección. */

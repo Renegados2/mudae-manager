@@ -189,6 +189,24 @@ export const en = {
         restoreFailed: "Could not restore the previous order.",
         failed: "Could not sort. Nothing was changed.",
     },
+    copy: {
+        button: "Copy to…",
+        menu: "Copy to collection…",
+        title: (name: string) => `Copy ${name} to…`,
+        filter: "Filter collections",
+        empty: "No collection matches.",
+        noCollections: "There is only one collection. Create another with the + button next to Collections.",
+        done: (target: string, category: string | null, added: number, sorted: number, skipped: number) => {
+            const parts = [`${num(added)} added`];
+            if (sorted > 0) parts.push(`${num(sorted)} sorted into the category`);
+            if (skipped > 0) parts.push(`${num(skipped)} already there`);
+            return `Copied to ${target}${category === null ? "" : ` (#${category})`}: ${parts.join(", ")}.`;
+        },
+        nothing: (target: string) => `Nothing to copy: it is all in ${target} already.`,
+        undone: (target: string) => `Copy to ${target} undone.`,
+        undoFailed: "Could not undo the copy.",
+        failed: "Could not copy. The other collection may have a character with the same name as the category.",
+    },
     undo: {
         action: "Undo",
         removal: "Undo removal",
