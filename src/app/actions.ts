@@ -1,3 +1,4 @@
+import { openNoteDialog } from "../components/noteDialog/noteDialog.js";
 import { openCategoryPicker, openPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { openRenameDialog } from "../components/renameDialog/renameDialog.js";
 import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
@@ -8,7 +9,7 @@ import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
     addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, fillGroup, KakeraRange, kakeraMatches, moveBlock, moveCharacters,
-    moveInGroup, moveIntoNewGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, sortItems, SortOptions,
+    moveInGroup, moveIntoNewGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, setNote, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { ImportRecord, importRecord } from "../domain/history.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
@@ -311,10 +312,10 @@ async function moveToNewCategory(ids: readonly number[], fromGroupId: number | n
 
 /**
  * Añade `characters` a la colección `collectionId`, y dentro de la categoría `category` si se da (se crea si falta). Los que
- * ya están (por nombre) no se duplican ni cambian; si están sueltos, entran en la categoría. Se puede deshacer.
+ * ya están (por nombre) no se duplican ni cambian (tampoco su nota); si están sueltos, entran en la categoría. Se puede deshacer.
  */
 async function copyCharacters(collectionId: number, target: string, characters: readonly Character[], category: string | null): Promise<void> {
-    const plain = characters.map(({ name, kakera, imgUrl }): Character => ({ name, kakera, imgUrl }));
+    const plain = characters.map(({ name, kakera, imgUrl, note }): Character => ({ name, kakera, imgUrl, ...(note && { note }) }));
     const names = new Set(plain.map(c => c.name));
     let before: DashboardItem[] = [];
     let after = await update(collectionId, items => {
@@ -419,6 +420,22 @@ export function renameCategory(id: number, current: string): void {
     openRenameDialog(current, async (name) => {
         await changeItems(items => renameGroup(items, id, name));
         announce(t.category.renamed(name));
+        notifyDataChanged();
+    });
+}
+
+// ---- notas
+
+/** Abre la nota privada de un personaje. Guardarla vacía la quita; el cambio se puede deshacer. */
+export function editNote(id: number, name: string, current: string): void {
+    if (document.querySelector("dialog[open]")) return;
+    openNoteDialog(name, current, async (note) => {
+        if (note === current) return;
+        // Deshacer se aplica a esta colección aunque mientras tanto se haya abierto otra.
+        const collectionId = (await openCollection()).current.id;
+        await update(collectionId, items => setNote(items, id, note));
+        const undo = () => update(collectionId, items => setNote(items, id, current));
+        offerUndo(note ? t.note.saved(name) : t.note.removed(name), undo, t.note.undone, t.note.undoFailed);
         notifyDataChanged();
     });
 }

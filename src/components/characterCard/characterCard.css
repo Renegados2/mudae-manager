@@ -36,6 +36,7 @@
 }
 
 .character-card .char-info {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -79,6 +80,31 @@
   flex: 0 0 auto;
 }
 
+/* Marca de que hay nota: al pulsarla se abre */
+.character-card .note-btn {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+  appearance: none;
+  border: 0;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  line-height: 0;
+  cursor: pointer;
+}
+
+.character-card .note-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.character-card .note-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
 .character-card .delButton {
   position: absolute;
   top: 8px;
@@ -120,6 +146,13 @@
   .character-card .delButton {
     display: none;
   }
+
+  .character-card .note-btn {
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (max-width: 720px) {
@@ -129,4 +162,10 @@
   .character-card .char-name {
     font-size: 14px;
   }
+}
+
+/* En la lista compacta va en la fila, después del kakera */
+:is(.card-grid[data-layout="list"] > *, .drag-ghost.in-list) .note-btn {
+  position: static;
+  flex-shrink: 0;
 }

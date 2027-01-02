@@ -15,7 +15,7 @@ type CardItem = Character | DashboardItem
 const paintedContent = new WeakMap<Element, string>()
 
 function visibleContent(item: CardItem): string {
-    const fields = (c: Character) => [c.name, c.kakera, c.imgUrl]
+    const fields = (c: Character) => [c.name, c.kakera, c.imgUrl, c.note]
     return JSON.stringify("characters" in item ? [item.name, item.characters.map(fields)] : fields(item))
 }
 

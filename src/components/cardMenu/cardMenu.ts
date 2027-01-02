@@ -15,13 +15,13 @@ export function parsePosition(value: string, max: number): number | null {
 
 /**
  * Menú de cada card de primer nivel: Move to top, Move to position…, Move to bottom, Move to category…
- * (en un personaje), Rename… (en una categoría), Copy to collection… y Delete.
+ * y Add/Edit note… (en un personaje), Rename… (en una categoría), Copy to collection… y Delete.
  * Se abre con el botón ⋯ de la card (visible con hover o foco; en táctil siempre) o con `.` / la tecla de menú
  * cuando la card tiene el foco. La posición es la real en la colección (incluye las cards ocultas por la búsqueda).
  */
 export function enableCardMenu(
     container: HTMLElement, onMove: MoveHandler, onMoveToCategory: (card: HTMLElement) => void, onRename: (card: HTMLElement) => void,
-    onCopy: (card: HTMLElement) => void
+    onCopy: (card: HTMLElement) => void, onNote: (card: HTMLElement) => void
 ): () => void {
 
     let menu: HTMLElement | null = null;
@@ -115,6 +115,7 @@ export function enableCardMenu(
         );
         if (card.dataset.itemType === 'character') {
             el.append(item(t.move.category, false, () => { close(true); onMoveToCategory(card); }));
+            el.append(item(card.dataset.note ? t.note.edit : t.note.add, false, () => { close(true); onNote(card); }));
         } else {
             el.append(item(t.category.rename, false, () => { close(true); onRename(card); }));
         }
@@ -204,6 +205,15 @@ export function enableCardMenu(
 
     // ---- eventos
     const onClick = (e: MouseEvent) => {
+        const note = e.target instanceof Element ? e.target.closest('.note-btn') : null;
+        const noted = note && topLevelCardOf(container, note);
+        if (noted) {
+            e.preventDefault();
+            e.stopPropagation();
+            close(false);
+            onNote(noted);
+            return;
+        }
         const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.card-menu-btn') : null;
         if (!button) return;
         e.preventDefault();

@@ -270,6 +270,23 @@ export function deleteFromGroup(items: readonly DashboardItem[], groupId: number
     return withCharacters(items, group, group.characters.filter(c => c.id !== characterId));
 }
 
+/** Pone o quita (con "") la nota de un personaje, esté suelto o en una categoría. */
+export function setNote(items: readonly DashboardItem[], characterId: number, note: string): DashboardItem[] {
+    const noted = <T extends Character>(character: T): T => {
+        if ((character.note ?? "") === note) return character;
+        const { note: _old, ...rest } = character;
+        return (note ? { ...rest, note } : rest) as T;
+    };
+    for (const item of items) {
+        if (item.type === "character") {
+            if (item.id === characterId) return items.map(i => i === item ? noted(item) : i);
+        } else if (item.characters.some(c => c.id === characterId)) {
+            return withCharacters(items, item, item.characters.map(c => c.id === characterId ? noted(c) : c));
+        }
+    }
+    throw new Error(`No existe el personaje ${characterId}`);
+}
+
 /** Añade una categoría vacía al final. Si ya existe una con ese nombre, no cambia nada. */
 export function createGroup(items: readonly DashboardItem[], name: string): DashboardItem[] {
     const existing = items.find(i => i.name === name);

@@ -4,4 +4,6 @@ export default interface Character {
     kakera: number;
     imgUrl: string;
     position?: number;
+    /** Nota privada del usuario; solo existe en esta web. Sin nota, el campo no está. */
+    note?: string;
 }
