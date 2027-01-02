@@ -5,7 +5,7 @@ import { ImportRecord } from "./history.js";
 
 const APP = "mudae-manager";
 /** 2: añade el historial de importaciones, que en las copias de la 1 no está. */
-const VERSION = 2;
+const VERSION = 3;
 const MAX_IMAGE_LENGTH = 300_000;
 
 /** Por qué no vale un archivo: no es una copia, la hizo una versión más nueva o tiene datos que no cuadran. */
@@ -25,10 +25,11 @@ const isIcon = (image: string) => image.length <= MAX_IMAGE_LENGTH && /^data:ima
  * Lo que `parseBackup` rechazaría se sanea aquí, para que una copia propia siempre se pueda restaurar.
  */
 export function buildBackup(content: readonly CollectionWithItems[], now: Date): string {
-    const character = ({ name, kakera, imgUrl }: Character) => ({
+    const character = ({ name, kakera, imgUrl, note }: Character) => ({
         name,
         kakera: Number.isFinite(kakera) && kakera >= 0 ? kakera : 0,
         imgUrl: isHttps(imgUrl ?? "") ? imgUrl : "",
+        ...(note && { note }),
     });
     return JSON.stringify({
         app: APP,
@@ -103,7 +104,8 @@ function parseCharacter(value: unknown): Character {
     const raw = object(value, "character");
     const kakera = amount(raw.kakera, "kakera");
     if (typeof raw.imgUrl !== "string" || (raw.imgUrl !== "" && !isHttps(raw.imgUrl))) throw new BackupError("damaged", "imgUrl");
-    return { name: filledText(raw.name, "name"), kakera, imgUrl: raw.imgUrl };
+    if (raw.note !== undefined && typeof raw.note !== "string") throw new BackupError("damaged", "note");
+    return { name: filledText(raw.name, "name"), kakera, imgUrl: raw.imgUrl, ...(raw.note && { note: raw.note }) };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;

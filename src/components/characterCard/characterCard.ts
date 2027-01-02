@@ -13,7 +13,7 @@ export class CharacterCard {
     }
 
     public render(): HTMLDivElement {
-        const { id, name, kakera, imgUrl } = this.character
+        const { id, name, kakera, imgUrl, note } = this.character
 
         const card = document.createElement('div')
         card.className = "character-card"
@@ -24,7 +24,8 @@ export class CharacterCard {
             card.dataset.itemType = "character"
         }
         card.dataset.itemName = name
-        card.setAttribute('aria-label', t.card.label(name, kakera))
+        card.setAttribute('aria-label', t.card.label(name, kakera) + (note ? t.note.cardSuffix : ''))
+        if (note) card.dataset.note = note
 
         const shell = document.createElement('div')
         shell.className = 'char-card'
@@ -60,6 +61,17 @@ export class CharacterCard {
         icon.className = 'char-kakera'
         meta.append(value, ' ', icon)
         info.append(title, meta)
+        if (note) {
+            // El click lo atiende el menú de la card (cardMenu.ts); con teclado se abre desde el menú.
+            const noteButton = document.createElement('button')
+            noteButton.type = 'button'
+            noteButton.className = 'note-btn'
+            noteButton.tabIndex = -1
+            noteButton.textContent = '📝'
+            noteButton.title = note
+            noteButton.setAttribute('aria-label', t.note.buttonLabel(name))
+            info.append(noteButton)
+        }
 
         shell.append(deleteButton, img, info)
         card.appendChild(shell)

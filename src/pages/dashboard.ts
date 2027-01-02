@@ -6,7 +6,7 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
+import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, editNote, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
 import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
@@ -109,7 +109,8 @@ function enableView(groupId: number | null, label: string, onBack?: () => void) 
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
         moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory,
         (card) => renameCategory(Number(card.dataset.itemId), nameOf(card)),
-        (card) => chooseCopy([Number(card.dataset.itemId)], nameOf(card), groupId))
+        (card) => chooseCopy([Number(card.dataset.itemId)], nameOf(card), groupId),
+        (card) => editNote(Number(card.dataset.itemId), nameOf(card), card.dataset.note ?? ''))
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
