@@ -91,7 +91,7 @@ export default defineConfig({
     preview: { port: 3000, strictPort: true },
     build: {
         assetsDir: "static", // nombres con hash: public/_headers deja que el navegador los guarde para siempre
-        rollupOptions: { output: { postBanner: `/*! ${NOTICE} */` }, input: ["index.html", "import.html", "404.html", "guides/export-mudae-list.html", "guides/sort-mudae-harem.html"] },
+        rollupOptions: { output: { postBanner: `/*! ${NOTICE} */` }, input: ["index.html", "import.html", "custom-character.html", "404.html", "guides/export-mudae-list.html", "guides/sort-mudae-harem.html"] },
     },
     test: {
         include: ["tests/**/*.test.mjs"],

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="/src/styles/base.css">
+    <link rel="stylesheet" href="/src/styles/layout.css">
+    <link rel="stylesheet" href="/src/styles/import.css">
+    <link rel="stylesheet" href="/src/styles/customCharacter.css">
+    <title>{{customTitle}}</title>
+    <meta name="description" content="{{customDescription}}">
+    <link rel="canonical" href="https://mudae.renega2.com/custom-character">
+</head>
+
+<body>
+    <div class="app-shell">
+        <div class="side-menu" id="side-menu" popover>
+            {{sidebar}}
+        </div>
+        <div class="main-pane">
+            <header class="content-header">
+                {{menu}}
+                <div class="page-heading">
+                    <h1 class="page-title">{{customHeading}}</h1>
+                    <p class="page-subtitle">{{customSubtitle}}</p>
+                </div>
+            </header>
+            <main class="page-content">
+                <section class="import-panel" aria-labelledby="custom-heading">
+                    <div class="import-panel-header">
+                        <h2 id="custom-heading">{{customPanelHeading}}</h2>
+                        <p class="panel-copy">{{customCopy}}</p>
+                    </div>
+                    <aside class="import-tip" role="note">
+                        <div>
+                            <p class="import-tip-title">{{customTipTitle}}</p>
+                            <p>{{customTip}}</p>
+                        </div>
+                    </aside>
+                    <form id="customForm" class="custom-form" autocomplete="off">
+                        <div class="custom-fields">
+                            <label class="field-label" for="customName">{{customName}}</label>
+                            <input id="customName" type="text">
+                            <label class="field-label" for="customGender">{{customGender}}</label>
+                            <select id="customGender">
+                                <option value="f">{{customFemale}}</option>
+                                <option value="m">{{customMale}}</option>
+                                <option value="fm">{{customBoth}}</option>
+                            </select>
+                            <label class="field-label" for="customRoulette">{{customRoulette}}</label>
+                            <select id="customRoulette">
+                                <option value="animanga">{{customAnimanga}}</option>
+                                <option value="game">{{customGame}}</option>
+                                <option value="both">{{customBothRolls}}</option>
+                            </select>
+                            <label class="field-label" for="customImage">{{customImage}}</label>
+                            <input id="customImage" type="url" placeholder="https://i.imgur.com/abc123.png">
+                        </div>
+                        <div id="customPreview" class="custom-preview"></div>
+                    </form>
+                    <label class="field-label" for="customOutput">{{customCommand}}</label>
+                    <textarea id="customOutput" rows="3" readonly></textarea>
+                    <div class="import-actions">
+                        <p id="customStatus" class="import-status" role="status"></p>
+                        <button id="customCopy" class="btn-primary" type="button" disabled>{{customCopyButton}}</button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script type="module" src="/src/pages/customCharacter.ts"></script>
+</body>
+
+</html>
