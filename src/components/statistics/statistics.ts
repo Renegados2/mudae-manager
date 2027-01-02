@@ -7,18 +7,51 @@ import "./statistics.css";
 
 type Read = () => Promise<{ collection: OpenCollection["current"]; items: DashboardItem[] }>;
 
-/** Botón "Statistics" en `nav`: totales, media, top 10 y valor por categoría de la colección abierta. */
-export function mountStatistics(nav: HTMLElement | null, read: Read): void {
-    if (!nav) return;
+/**
+ * Botón con una gráfica a la derecha del título: abre las estadísticas de la colección abierta y, con `history`,
+ * una segunda pestaña con el historial de kakera. Devuelve el botón para ocultarlo donde no toque.
+ */
+export function mountStatistics(title: HTMLElement, read: Read, history?: () => Promise<HTMLElement[]>): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'nav-item statistics-btn';
-    button.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>';
-    const label = document.createElement('span');
-    label.textContent = t.statistics.title;
-    button.append(label);
-    button.addEventListener('click', () => { void open(read); });
-    nav.append(button);
+    button.className = 'statistics-btn';
+    button.title = history ? t.statistics.open : t.statistics.title;
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>';
+    button.addEventListener('click', () => { void open(read, history); });
+
+    const row = element('div', 'title-row');
+    title.before(row);
+    row.append(title, button);
+    return button;
+}
+
+/** Botones para cambiar entre las dos vistas del diálogo. El historial se lee la primera vez que se pide. */
+function tabs(overview: HTMLElement[], history: () => Promise<HTMLElement[]>): HTMLElement[] {
+    const bar = element('div', 'stats-tabs');
+    const now = element('div', '');
+    now.append(...overview);
+    const past = element('div', '');
+    past.hidden = true;
+    let loaded = false;
+    const buttons = [t.statistics.overview, t.history.title].map((label, index) => {
+        const button = element('button', 'stats-tab', label);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(index === 0));
+        button.addEventListener('click', () => {
+            buttons.forEach((other, i) => other.setAttribute('aria-pressed', String(i === index)));
+            now.hidden = index !== 0;
+            past.hidden = index !== 1;
+            if (index === 1 && !loaded) {
+                loaded = true;
+                void history().then(content => past.append(...content));
+            }
+        });
+        return button;
+    });
+    bar.append(...buttons);
+    return [bar, now, past];
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
@@ -28,7 +61,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
     return node;
 }
 
-async function open(read: Read): Promise<void> {
+async function open(read: Read, history?: () => Promise<HTMLElement[]>): Promise<void> {
     let data: Awaited<ReturnType<Read>>;
     try {
         data = await read();
@@ -37,11 +70,16 @@ async function open(read: Read): Promise<void> {
         openDialog(t.statistics.title, element('p', 'app-dialog-error', t.statistics.failed));
         return;
     }
+    if (document.querySelector('dialog[open]')) return; // segunda pulsación mientras se leía
+    const content = overview(data);
+    openDialog(t.statistics.title, ...history ? tabs(content, history) : content);
+}
+
+function overview(data: Awaited<ReturnType<Read>>): HTMLElement[] {
     const stats = statistics(data.items);
     const content: HTMLElement[] = [element('p', 'app-dialog-copy', t.statistics.copy(data.collection.name))];
     if (stats.characters === 0) {
-        openDialog(t.statistics.title, ...content, element('p', 'app-dialog-copy', t.statistics.empty));
-        return;
+        return [...content, element('p', 'app-dialog-copy', t.statistics.empty)];
     }
 
     const totals = element('dl', 'stats-totals');
@@ -76,5 +114,5 @@ async function open(read: Read): Promise<void> {
         }
         content.push(element('h3', 'stats-heading', t.statistics.categories), list);
     }
-    openDialog(t.statistics.title, ...content);
+    return content;
 }
