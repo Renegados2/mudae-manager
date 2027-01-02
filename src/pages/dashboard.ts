@@ -19,6 +19,7 @@ import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
@@ -232,6 +233,7 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
+mountHistory(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))

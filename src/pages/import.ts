@@ -11,6 +11,7 @@ import { keepData } from "../lib/persist.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { importReview } from "../components/importReview/importReview.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
+import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
@@ -201,6 +202,7 @@ window.addEventListener('pageshow', (e) => {
 })
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
+mountHistory(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))

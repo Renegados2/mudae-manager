@@ -1,4 +1,5 @@
 import DashboardItem from "./dashboardItem.js";
+import { ImportRecord } from "./history.js";
 
 /** Una colección por servidor de Discord: sus personajes, su orden y sus categorías son independientes. */
 export default interface Collection {
@@ -14,6 +15,8 @@ export default interface Collection {
 export interface CollectionWithItems {
     collection: Collection;
     items: DashboardItem[];
+    /** Solo se lee para la copia de seguridad y para borrar o recuperar la colección. */
+    history?: ImportRecord[];
 }
 
 /** Colores que se ofrecen para el icono: todos se leen bien con las iniciales en blanco. */
