@@ -8,8 +8,9 @@ import { DiscordOrder } from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, fillGroup, KakeraRange, kakeraMatches, moveBlock, moveCharacters,
-    moveInGroup, moveIntoNewGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, setNote, sortItems, SortOptions,
+    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, fillGroup, gatherInCategory, KakeraRange, kakeraMatches,
+    matchForCategory, moveBlock, moveCharacters, moveInGroup, moveIntoNewGroup, moveItem, renameGroup, restoreCopied, restoreMoved,
+    restoreOrder, restoreRemoved, setNote, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { ImportRecord, importRecord } from "../domain/history.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
@@ -306,6 +307,39 @@ async function moveToNewCategory(ids: readonly number[], fromGroupId: number | n
     const known = new Set((await openItems()).map(i => i.id));
     const group = await createCategory(name);
     await moveToCategory(ids, fromGroupId, group.id!, known.has(group.id) ? undefined : group.id);
+}
+
+/**
+ * Lleva a una categoría los personajes de la colección que salen en una lista pegada. Se puede deshacer.
+ * `createdGroupId`: la categoría, si se acaba de crear para esto.
+ */
+export async function sortListIntoCategory(
+    collectionId: number, names: readonly string[], groupId: number, createdGroupId?: number
+): Promise<void> {
+    try {
+        let before: DashboardItem[] = [];
+        let ids: number[] = [];
+        let missing = 0;
+        const after = await update(collectionId, items => {
+            before = items;
+            const match = matchForCategory(items, names, groupId);
+            ids = match.ids;
+            missing = match.missing.length;
+            return gatherInCategory(items, ids, groupId);
+        });
+        const target = nameOf(after, groupId, t.category.fallbackName);
+        const notFound = missing > 0 ? ` ${t.filtered.notFound(missing)}` : "";
+        if (ids.length === 0) {
+            showToast(t.filtered.nothingToMove(target) + notFound, { duration: UNDO_DURATION_MS });
+        } else {
+            const undo = () => update(collectionId, current => restoreMoved(current, before, ids, groupId, createdGroupId));
+            offerUndo(t.move.moved(t.characters(ids.length), target) + notFound, undo, t.undo.moved, t.undo.moveFailed);
+        }
+    } catch (err) {
+        console.error("No se pudo clasificar la lista:", err);
+        showToast(t.filtered.failed);
+    }
+    notifyDataChanged();
 }
 
 // ---- copiar a otra colección

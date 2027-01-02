@@ -88,6 +88,36 @@ export function moveCharacter(
     return moveCharacters(items, [characterId], fromGroupId, toGroupId);
 }
 
+/** Todos los personajes, sueltos o dentro de una categoría, con la categoría en la que están. */
+function placedCharacters(items: readonly DashboardItem[]) {
+    return items.flatMap((i): { id: number; name: string; groupId: number | null }[] => i.type === "group"
+        ? i.characters.map(c => ({ id: c.id!, name: c.name, groupId: i.id! }))
+        : [{ id: i.id!, name: i.name, groupId: null }]);
+}
+
+/** Ids de los personajes con esos nombres que aún no están en la categoría, y los nombres que no están en la colección. */
+export function matchForCategory(
+    items: readonly DashboardItem[], names: readonly string[], groupId: number | null
+): { ids: number[]; missing: string[] } {
+    const wanted = new Set(names);
+    const found = placedCharacters(items).filter(c => wanted.has(c.name));
+    const known = new Set(found.map(c => c.name));
+    return {
+        ids: found.filter(c => groupId === null || c.groupId !== groupId).map(c => c.id),
+        missing: [...wanted].filter(name => !known.has(name)),
+    };
+}
+
+/** Mete en la categoría los personajes `ids`, estén donde estén, al final y en el orden de la colección. */
+export function gatherInCategory(items: readonly DashboardItem[], ids: readonly number[], groupId: number): DashboardItem[] {
+    const wanted = new Set(ids);
+    const found = placedCharacters(items).filter(c => wanted.has(c.id) && c.groupId !== groupId);
+    let result = [...items];
+    // De uno en uno y en orden: cada uno entra al final, así que quedan como estaban entre ellos.
+    for (const c of found) result = moveCharacter(result, c.id, c.groupId, groupId);
+    return result;
+}
+
 /** Lleva varios elementos de una vista, juntos y en el orden que tenían, a partir de la posición `newPos`. */
 export function moveBlock(items: readonly DashboardItem[], ids: readonly number[], groupId: number | null, newPos: number): DashboardItem[] {
     if (!Number.isFinite(newPos)) throw new Error(`Posición no válida: ${newPos}`);
