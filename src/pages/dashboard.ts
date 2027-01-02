@@ -6,7 +6,7 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
+import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, fillByKakera, moveSelection, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
 import { followOutsideChanges, openCollection, openItems, OpenCollection } from "../app/collections.js";
 import { collectionHash, CLEAR_FILTERS_EVENT, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
@@ -26,6 +26,7 @@ import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
+import { openFillDialog, openPositionDialog } from "../components/moveDialogs/moveDialogs.js";
 import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
 
@@ -50,6 +51,29 @@ renameButton.textContent = '✎'
 renameButton.hidden = true
 renameButton.addEventListener('click', () => { if (openGroup) renameCategory(openGroup.id!, openGroup.name) })
 document.querySelector('.page-heading')?.after(renameButton)
+
+/** Flecha para volver a la colección desde una categoría. Solo en pantallas estrechas, que no ven la barra lateral. */
+const backLink = document.createElement('a')
+backLink.className = 'back-btn'
+backLink.textContent = '←'
+backLink.title = t.category.back
+backLink.setAttribute('aria-label', t.category.back)
+backLink.hidden = true
+document.querySelector('.page-heading')?.before(backLink)
+
+/** Encima de las cards de una categoría: meter personajes según su kakera. */
+const fillButton = document.createElement('button')
+fillButton.type = 'button'
+fillButton.className = 'btn-secondary fill-btn'
+fillButton.textContent = t.fill.button
+fillButton.hidden = true
+fillButton.addEventListener('click', async () => {
+    const group = openGroup
+    if (!group) return
+    const items = await openItems()
+    if (!document.querySelector('dialog[open]')) openFillDialog(items, group, range => { void fillByKakera(group.id!, range) })
+})
+characterCardContainer.before(fillButton)
 
 const HOME_TITLE = pageTitle?.textContent ?? ''
 const HOME_DOCUMENT_TITLE = document.title
@@ -168,7 +192,8 @@ async function render() {
     lastCollectionId = open.current.id
     lastViewKey = group ? group.id! : null
     openGroup = group
-    renameButton.hidden = !group
+    renameButton.hidden = backLink.hidden = fillButton.hidden = !group
+    if (group) backLink.href = collectionHash(open.current.id)
 
     disposeView?.() // corta un arrastre a medias: sus cards pueden cambiar de sitio
     if (previousView !== lastViewKey) characterCardContainer.replaceChildren()
@@ -250,6 +275,7 @@ const paintedGroupId = () => characterCardContainer.dataset.groupId ? Number(cha
 mountSelection(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, {
     onMove: (ids) => chooseCategory(ids, t.characters(ids.length), paintedGroupId()),
     onDelete: (ids) => deleteCharacters(ids, paintedGroupId()),
+    onPosition: (ids, total) => openPositionDialog(ids.length, total, position => { void moveSelection(ids, paintedGroupId(), position) }),
     onCopy: (ids) => chooseCopy(ids, t.characters(ids.length), paintedGroupId()),
 })
 mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))

@@ -6,6 +6,8 @@ export interface PickerOption {
     /** Id de la categoría, o null para "el dashboard global". */
     id: number | null;
     label: string;
+    /** Opción de crear una categoría: con este nombre, o preguntándolo si está vacío. */
+    create?: string;
 }
 
 export interface PickerConfig<T> {
@@ -149,15 +151,23 @@ export function openPicker<T>(config: PickerConfig<T>): Promise<T | null> {
     });
 }
 
-/** Pregunta a qué categoría llevar un personaje. */
+/** Pregunta a qué categoría llevar un personaje. La última opción crea una, con el nombre escrito si no existe. */
 export function openCategoryPicker(title: string, options: PickerOption[]): Promise<PickerOption | null> {
     return openPicker({
         title,
         placeholder: t.picker.filter,
         options,
         keyboardOnDemand: true,
-        search: (all, query) => all.filter(o => matchesQuery(query, o.label)),
+        search: (all, query) => {
+            const found = all.filter(o => matchesQuery(query, o.label));
+            const name = query.trim().slice(0, 60);
+            if (!name) found.push({ id: null, label: t.picker.newCategory, create: '' });
+            else if (!all.some(o => o.label.toLowerCase() === name.toLowerCase())) {
+                found.push({ id: null, label: t.picker.createNamed(name), create: name });
+            }
+            return found;
+        },
         paint: (row, option) => { row.textContent = option.id === null ? option.label : `# ${option.label}`; },
-        message: (_query, found) => found === 0 ? t.picker.empty : '',
+        message: () => '',
     });
 }
