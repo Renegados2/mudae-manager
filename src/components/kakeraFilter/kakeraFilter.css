@@ -1,0 +1,101 @@
+/* Botones dentro de la barra de búsqueda: rango de kakera y vista de lista */
+.view-btn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.view-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.view-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.view-btn.is-active,
+.view-btn[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent);
+}
+
+.range-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-elev);
+}
+
+.range-panel[hidden] {
+  display: none;
+}
+
+.range-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.range-panel input {
+  width: 100px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 16px; /* con menos, iOS amplía la página al enfocar */
+}
+
+.range-panel input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .view-btn {
+    width: 40px;
+    height: 44px;
+    margin-right: 0;
+  }
+
+  .range-panel input,
+  .range-panel .btn-secondary {
+    min-height: 44px;
+  }
+}
+
+/* En un teléfono la búsqueda ocupa una fila entera: con los dos botones dentro no cabría lo escrito */
+@media (max-width: 480px) {
+  .content-header .search-bar,
+  .content-header .search-bar:focus-within {
+    flex-basis: 100%;
+  }
+
+  .range-panel input {
+    width: 84px;
+  }
+}

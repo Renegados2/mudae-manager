@@ -31,6 +31,8 @@ export class GroupCard {
         card.id = 'group-' + group.id
         // La categoría también aparece al buscar el nombre de cualquiera de sus personajes.
         card.dataset.search = [group.name, ...(group.characters ?? []).map(c => c.name)].join('\n')
+        // El filtro por rango enseña la categoría si alguno de sus personajes cae dentro.
+        card.dataset.kakera = (group.characters ?? []).map(c => c.kakera).join(' ')
         if (group.id !== undefined) {
             card.dataset.itemId = String(group.id)
             card.dataset.itemType = "group"
