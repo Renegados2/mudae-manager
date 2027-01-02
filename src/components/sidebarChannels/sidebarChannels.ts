@@ -4,7 +4,7 @@ import Group from "../../domain/group.js";
 import { channelHash, collectionHash, currentChannelId, onDataChanged } from "../../app/channels.js";
 import { DRAG_DROP_EVENT, DRAG_END_EVENT, DRAG_MOVE_EVENT, DragDetail, DropDetail } from "../../grid/dragSort.js";
 import { containsPoint } from "../../grid/dropZone.js";
-import { t } from "../../i18n/index.js";
+import { home, t } from "../../i18n/index.js";
 import "./sidebarChannels.css";
 
 /**
@@ -20,7 +20,7 @@ export function mountChannelList(nav: HTMLElement | null): () => void {
     if (!nav) return () => {};
 
     const onIndex = document.getElementById('character-card-container') !== null;
-    const home = nav.querySelector<HTMLAnchorElement>('a.nav-item[href="/"]');
+    const homeLink = nav.querySelector<HTMLAnchorElement>(`a.nav-item[href="${home}"]`);
 
     const section = document.createElement('div');
     section.className = 'channel-section';
@@ -43,13 +43,13 @@ export function mountChannelList(nav: HTMLElement | null): () => void {
 
     // ---- soltar personajes (eventos del arrastre de la cuadrícula)
     /** Id de categoría de un enlace; null = "Characters" (dashboard global). */
-    const targetOf = (link: HTMLAnchorElement): number | null => link === home ? null : Number(link.dataset.channelId);
+    const targetOf = (link: HTMLAnchorElement): number | null => link === homeLink ? null : Number(link.dataset.channelId);
 
     /** Enlace (canal o "Characters") donde soltar el personaje, o null si no hay ninguno válido bajo el puntero. */
     function dropLinkAt(d: DragDetail): HTMLAnchorElement | null {
         if (d.itemType !== 'character') return null; // una categoría no se suelta sobre un canal
         if (!containsPoint(nav!.getBoundingClientRect(), d.x, d.y)) return null; // casi siempre: el puntero está en la cuadrícula
-        const links = [...list.querySelectorAll<HTMLAnchorElement>('.channel-item'), ...(home ? [home] : [])];
+        const links = [...list.querySelectorAll<HTMLAnchorElement>('.channel-item'), ...(homeLink ? [homeLink] : [])];
         const link = links.find((l) => {
             const r = l.getBoundingClientRect();
             return r.width > 0 && r.height > 0 && containsPoint(r, d.x, d.y);
@@ -92,8 +92,8 @@ export function mountChannelList(nav: HTMLElement | null): () => void {
         void moveToCategory([d.id], d.groupId, targetOf(link));
     });
 
-    if (home && onIndex) {
-        home.addEventListener('click', (e) => {
+    if (homeLink && onIndex) {
+        homeLink.addEventListener('click', (e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return; // abrir en otra pestaña
             e.preventDefault();
             if (currentChannelId() !== null && collectionId !== undefined) location.hash = collectionHash(collectionId);
@@ -104,7 +104,7 @@ export function mountChannelList(nav: HTMLElement | null): () => void {
     function renderChannel(group: Group): HTMLAnchorElement {
         const link = document.createElement('a');
         link.className = 'nav-item channel-item';
-        link.href = (onIndex ? '' : '/') + channelHash(group.collectionId!, group.id!);
+        link.href = (onIndex ? '' : home) + channelHash(group.collectionId!, group.id!);
         link.dataset.channelId = String(group.id);
         link.title = group.name;
 
@@ -131,7 +131,7 @@ export function mountChannelList(nav: HTMLElement | null): () => void {
         list.querySelectorAll<HTMLElement>('.channel-item').forEach((el) => {
             el.classList.toggle('is-active', Number(el.dataset.channelId) === active);
         });
-        if (onIndex && home) home.classList.toggle('is-active', active === null);
+        if (onIndex && homeLink) homeLink.classList.toggle('is-active', active === null);
     }
 
     /** Colección cuyas categorías están pintadas. */
@@ -198,7 +198,7 @@ export function mountChannelList(nav: HTMLElement | null): () => void {
                 const hash = channelHash(group.collectionId!, group.id!);
                 cancel();
                 if (onIndex) location.hash = hash;
-                else location.href = '/' + hash;
+                else location.href = home + hash;
             } catch (err) {
                 input.classList.add('is-invalid');
                 error.textContent = t.category.createFailed;

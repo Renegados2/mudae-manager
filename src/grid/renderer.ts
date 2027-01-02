@@ -3,7 +3,7 @@ import { GroupCard } from "../components/groupCard/groupCard.js";
 import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
-import { t } from "../i18n/index.js";
+import { home, t } from "../i18n/index.js";
 import "./gridStates.css";
 
 /** Cuántas tarjetas esqueleto se pintan mientras se carga (fijo: no depende del tamaño de la colección). */
@@ -87,7 +87,7 @@ export function renderEmptyState(parentDiv: HTMLElement) {
     text.className = 'grid-empty-text'
     const link = document.createElement('a')
     link.className = 'grid-empty-link'
-    link.href = '/import'
+    link.href = `${home}import`
     link.textContent = t.collection.emptyLink
     text.append(link, t.collection.emptyText)
 

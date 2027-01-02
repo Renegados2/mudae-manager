@@ -188,6 +188,28 @@ button.nav-item {
   text-decoration: underline;
 }
 
+.sidebar-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+.sidebar-languages a {
+  color: var(--muted);
+}
+
+.sidebar-languages a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.sidebar-languages a[aria-current] {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .main-pane {
   min-width: 0;
   display: flex;
@@ -302,6 +324,15 @@ button.nav-item {
     margin-bottom: 0;
     padding: 13px 0;
     font-size: 13px;
+  }
+
+  .sidebar-languages {
+    gap: 0 14px;
+    font-size: 13px;
+  }
+
+  .sidebar-languages a {
+    padding: 13px 0;
   }
 
   .menu-btn {

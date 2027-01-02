@@ -2,7 +2,7 @@ import { readCollections, replaceCollections } from "../../app/collections.js";
 import { BackupError, buildBackup, parseBackup } from "../../domain/backup.js";
 import { CollectionWithItems } from "../../domain/collection.js";
 import { collectionStats } from "../../domain/stats.js";
-import { t } from "../../i18n/index.js";
+import { home, t } from "../../i18n/index.js";
 import { keepData } from "../../lib/persist.js";
 import { dialogButton, openDialog } from "../dialog/dialog.js";
 import { queueToast } from "../toast/toast.js";
@@ -102,7 +102,7 @@ function openBackupDialog(): void {
                 await replaceCollections(content);
                 keepData();
                 queueToast(t.backup.restored(summary));
-                location.assign('/'); // carga completa: los ids han cambiado y la dirección actual ya no vale
+                location.assign(home); // carga completa: los ids han cambiado y la dirección actual ya no vale
             } catch (err) {
                 console.error("backupDialog: no se pudo restaurar:", err);
                 replace.disabled = false;

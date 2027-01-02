@@ -10,7 +10,7 @@ const group = (name: string, position: number, characters: ReturnType<typeof cha
 const items = [
     character("Aria Vellum", 412, 1),
     character("Bruno Castell", 958, 2),
-    group("Favorites", 3, [
+    group(t.collections.exampleCategories.favorites, 3, [
         character("Nyra Solis", 1240, 1),
         character("Captain Orlo", 876, 2),
         character("Mimi Thistle", 655, 3),
@@ -18,7 +18,7 @@ const items = [
     character("Kestrel Vane", 233, 4),
     character("Doctor Pim", 87, 5),
     character("Luma Hart", 1502, 6),
-    group("Villains", 7, [
+    group(t.collections.exampleCategories.villains, 7, [
         character("Morrow the Grey", 730, 1),
         character("Vex Calder", 344, 2),
     ]),
