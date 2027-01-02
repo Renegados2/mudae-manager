@@ -2,9 +2,10 @@ import { getAll, getHistory, listCollections, onOtherTabChange, update } from ".
 import Collection from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import { ImportRecord } from "../domain/history.js";
+import { isExample } from "../lib/exampleMode.js";
 import { notifyDataChanged, routeCollectionId } from "./channels.js";
 
-const LAST_KEY = "mudae:last-collection";
+const LAST_KEY = isExample ? "mudae:last-example-collection" : "mudae:last-collection";
 
 /** Colección abierta en esta página. */
 let openId: number | undefined;
