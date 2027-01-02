@@ -2,7 +2,7 @@ import { isTypingTarget } from "../../lib/keys.js";
 import { t } from "../../i18n/index.js";
 import "./shortcutsHelp.css";
 
-/** Botón "Keyboard shortcuts" en `parent` (el pie de la barra lateral) y atajo `?` que abre la chuleta. */
+/** Botón "Keyboard shortcuts" en `parent` (el pie de la página) y atajo `?` que abre la chuleta. */
 export function mountShortcutsHelp(parent: HTMLElement | null): HTMLButtonElement | null {
 
     document.addEventListener('keydown', (e) => {

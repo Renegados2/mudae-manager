@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { normalizePath, type ViteDevServer } from "vite";
 import { defineConfig } from "vitest/config";
-import { menuButtonHtml, railHtml, sidebarHtml, topbarHtml } from "./src/components/sidebar/sidebar.js";
+import { footerHtml, menuButtonHtml, railHtml, sidebarHtml, topbarHtml } from "./src/components/sidebar/sidebar.js";
 import { en } from "./src/i18n/en.js";
 import { enPages } from "./src/i18n/enPages.js";
 import { esPages } from "./src/i18n/esPages.js";
@@ -85,7 +85,7 @@ const htmlTexts = {
             const current = page === "/index.html" ? "/" : page.replace(/\.html$/, "");
             const sidebar = sidebarHtml.replace(`class="nav-item" href="${current}"`, `class="nav-item is-active" href="${current}"`);
             const languages = LANGUAGES.map(({ code, prefix, name }) => `<a href="${prefix}${current === "/404" ? "/" : current}" hreflang="${code}" lang="${code}" data-lang="${code}"${code === language.code ? ' aria-current="true"' : ""}>${name}</a>`).join("");
-            const filled = html.replace("{{rail}}", railHtml).replace("{{sidebar}}", () => sidebar)
+            const filled = html.replace("</main>", () => `</main>\n${footerHtml}`).replace("{{rail}}", railHtml).replace("{{sidebar}}", () => sidebar)
                 .replace("{{topbar}}", topbarHtml).replace("{{menu}}", menuButtonHtml).replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
                     if (!(key in texts)) throw new Error(`Falta el texto "${key}" (${language.code}) en src/i18n/`);
                     return texts[key];

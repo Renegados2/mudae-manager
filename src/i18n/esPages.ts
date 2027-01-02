@@ -56,7 +56,7 @@ export const esPages: typeof en.html & typeof enPages = {
     introFeature3: "Reordenar con el ratón, con el dedo o con el teclado, u ordenar automáticamente por kakera o nombre.",
     introFeature4: "Volver a importar más tarde para añadir personajes nuevos y actualizar el kakera. Tu orden y tus categorías se mantienen.",
     introFeature5: "Tener una colección aparte para cada servidor de Discord y guardarlas todas en una copia de seguridad.",
-    introDisclaimer: `Mudae Manager es una herramienta independiente, sin relación con Mudae ni con Discord. Las imágenes de los personajes pertenecen a sus propietarios y no se guardan en esta web. Para pedir que se retire una imagen, escribe a <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
+    introDisclaimer: `Las imágenes de los personajes pertenecen a sus propietarios y no se guardan en esta web. Para pedir que se retire una imagen, escribe a <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
 
     guideExportLink: "Cómo exportar tu lista",
     guideSortLink: "Cómo ordenar tu harén",

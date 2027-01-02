@@ -56,7 +56,7 @@ export const frPages: typeof en.html & typeof enPages = {
     introFeature3: "Réordonner à la souris, au doigt ou au clavier, ou trier automatiquement par kakera ou par nom.",
     introFeature4: "Réimporter plus tard pour ajouter les nouveaux personnages et mettre à jour le kakera. Ton ordre et tes catégories restent.",
     introFeature5: "Garder une collection distincte pour chaque serveur Discord et toutes les enregistrer dans un fichier de sauvegarde.",
-    introDisclaimer: `Mudae Manager est un outil indépendant, non affilié à Mudae ni à Discord. Les images des personnages appartiennent à leurs propriétaires et ne sont pas stockées sur ce site. Pour faire retirer une image, écris à <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
+    introDisclaimer: `Les images des personnages appartiennent à leurs propriétaires et ne sont pas stockées sur ce site. Pour faire retirer une image, écris à <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
 
     guideExportLink: "Comment exporter ta liste",
     guideSortLink: "Comment trier ton harem",
