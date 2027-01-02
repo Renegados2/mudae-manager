@@ -15,12 +15,13 @@ export function parsePosition(value: string, max: number): number | null {
 
 /**
  * Menú de cada card de primer nivel: Move to top, Move to position…, Move to bottom, Move to category…
- * (en un personaje), Rename… (en una categoría) y Delete.
+ * (en un personaje), Rename… (en una categoría), Copy to collection… y Delete.
  * Se abre con el botón ⋯ de la card (visible con hover o foco; en táctil siempre) o con `.` / la tecla de menú
  * cuando la card tiene el foco. La posición es la real en la colección (incluye las cards ocultas por la búsqueda).
  */
 export function enableCardMenu(
-    container: HTMLElement, onMove: MoveHandler, onMoveToCategory: (card: HTMLElement) => void, onRename: (card: HTMLElement) => void
+    container: HTMLElement, onMove: MoveHandler, onMoveToCategory: (card: HTMLElement) => void, onRename: (card: HTMLElement) => void,
+    onCopy: (card: HTMLElement) => void
 ): () => void {
 
     let menu: HTMLElement | null = null;
@@ -117,6 +118,7 @@ export function enableCardMenu(
         } else {
             el.append(item(t.category.rename, false, () => { close(true); onRename(card); }));
         }
+        el.append(item(t.copy.menu, false, () => { close(true); onCopy(card); }));
         // El botón de la card ya sabe qué borrar; en táctil no se ve, pero se puede pulsar desde aquí.
         const remove = item(t.card.delete, false, () => { close(true); card.querySelector<HTMLButtonElement>('.delButton')?.click(); });
         remove.classList.add('is-danger');

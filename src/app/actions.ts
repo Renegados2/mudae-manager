@@ -1,4 +1,4 @@
-import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
+import { openCategoryPicker, openPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { openRenameDialog } from "../components/renameDialog/renameDialog.js";
 import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
 import { deleteCollection, getAll, restoreCollection, update } from "../data/collectionStore.js";
@@ -6,12 +6,13 @@ import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreOrder,
-    restoreRemoved, sortItems, SortOptions,
+    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreCopied,
+    restoreOrder, restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { ImportRecord, importRecord } from "../domain/history.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
+import { matchesQuery } from "../domain/search.js";
 import { t } from "../i18n/index.js";
 import { announce } from "../lib/announce.js";
 import { notifyDataChanged } from "./channels.js";
@@ -223,6 +224,78 @@ export async function chooseCategory(ids: readonly number[], name: string, fromG
     if (document.querySelector("dialog[open]")) return; // segunda pulsación mientras se leían las categorías
     const choice = await openCategoryPicker(t.move.toCategory(name), options);
     if (choice) await moveToCategory(ids, fromGroupId, choice.id, true);
+}
+
+// ---- copiar a otra colección
+
+/**
+ * Añade `characters` a la colección `collectionId`, y dentro de la categoría `category` si se da (se crea si falta). Los que
+ * ya están (por nombre) no se duplican ni cambian; si están sueltos, entran en la categoría. Se puede deshacer.
+ */
+async function copyCharacters(collectionId: number, target: string, characters: readonly Character[], category: string | null): Promise<void> {
+    const plain = characters.map(({ name, kakera, imgUrl }): Character => ({ name, kakera, imgUrl }));
+    const names = new Set(plain.map(c => c.name));
+    let before: DashboardItem[] = [];
+    let after = await update(collectionId, items => {
+        before = items;
+        return addCharacters(category === null ? items : createGroup(items, category), plain);
+    });
+    let sorted = 0;
+    const known = new Set(before.map(i => i.id));
+    if (category !== null) {
+        // En dos pasos: un personaje solo recibe su id al guardarse suelto.
+        after = await update(collectionId, items => {
+            const group = items.find(i => i.type === "group" && i.name === category)!;
+            const ids = items.filter(i => i.type === "character" && names.has(i.name)).map(i => i.id!);
+            sorted = ids.filter(id => known.has(id)).length;
+            return moveCharacters(items, ids, null, group.id!);
+        });
+    }
+    const added = collectionStats(after).characters - collectionStats(before).characters;
+    const created = category !== null && !before.some(i => i.type === "group" && i.name === category);
+    if (added === 0 && sorted === 0 && !created) {
+        showToast(t.copy.nothing(target));
+        return;
+    }
+    const undo = () => update(collectionId, current => restoreCopied(current, before, after));
+    const message = t.copy.done(target, category, added, sorted, plain.length - added - sorted);
+    offerUndo(message, undo, t.copy.undone(target), t.copy.undoFailed);
+}
+
+/** Pregunta a qué colección copiar las cards `ids` de la vista abierta (personajes, o una categoría entera). */
+export async function chooseCopy(ids: readonly number[], name: string, fromGroupId: number | null): Promise<void> {
+    try {
+        const { collections, current } = await openCollection();
+        const options = collections.filter(c => c.id !== current.id);
+        if (options.length === 0) {
+            showToast(t.copy.noCollections);
+            return;
+        }
+        const items = await getAll(current.id);
+        if (document.querySelector("dialog[open]")) return;
+        const choice = await openPicker({
+            title: t.copy.title(name),
+            placeholder: t.copy.filter,
+            options,
+            keyboardOnDemand: true,
+            search: (all, query) => all.filter(c => matchesQuery(query, c.name)),
+            paint: (row, collection) => { row.textContent = collection.name; },
+            message: (_query, found) => found === 0 ? t.copy.empty : "",
+        });
+        if (!choice) return;
+        const wanted = new Set(ids);
+        const card = items.find(i => i.id === ids[0]);
+        const group = fromGroupId === null ? (card?.type === "group" ? card : undefined) : items.find(i => i.id === fromGroupId);
+        const category = group?.type === "group" ? group.name : null;
+        const characters = fromGroupId === null && card?.type === "group"
+            ? card.characters
+            : cardsIn(items, fromGroupId).filter((c): c is Character => wanted.has(c.id!) && !("characters" in c));
+        await copyCharacters(choice.id!, choice.name, characters, category);
+    } catch (err) {
+        console.error("No se pudo copiar:", err);
+        showToast(t.copy.failed);
+    }
+    notifyDataChanged();
 }
 
 // ---- ordenar

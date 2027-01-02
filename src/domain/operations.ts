@@ -244,3 +244,28 @@ export function restoreRemoved(
     }
     return result;
 }
+
+/**
+ * Deshace una copia desde otra colección (`before` -> `after`) sobre la colección tal como está ahora: quita los personajes
+ * añadidos, devuelve a su sitio los que se metieron en la categoría y quita esa categoría si la creó la copia y se queda vacía.
+ */
+export function restoreCopied(
+    current: readonly DashboardItem[], before: readonly DashboardItem[], after: readonly DashboardItem[]
+): DashboardItem[] {
+    const known = new Set(allIds(before));
+    const loose = new Set(before.filter(i => i.type === "character").map(i => i.id));
+    const moved = new Set(after.flatMap(i => i.type === "group" ? i.characters.map(c => c.id!).filter(id => loose.has(id)) : []));
+    const alive = new Set(allIds(current));
+    const copied = (id: number) => !known.has(id) || moved.has(id);
+
+    let result = current.filter(i => i.type === "group" || !copied(i.id!));
+    for (const group of [...result]) {
+        if (group.type !== "group") continue;
+        const kept = group.characters.filter(c => !copied(c.id!));
+        if (!known.has(group.id!) && kept.length === 0) result = result.filter(i => i !== group);
+        else result = withCharacters(result, group, kept);
+    }
+    // Los movidos que se hayan borrado mientras tanto no vuelven.
+    const back = new Set([...moved].filter(id => alive.has(id)));
+    return restoreRemoved(result, before.filter(i => !moved.has(i.id!) || back.has(i.id!)), before.filter(i => !moved.has(i.id!)));
+}
