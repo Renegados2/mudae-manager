@@ -7,8 +7,8 @@ import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
 import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
-import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
+import { followOutsideChanges, openCollection, openItems, OpenCollection } from "../app/collections.js";
+import { collectionHash, CLEAR_FILTERS_EVENT, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { seedExample } from "../app/example.js";
 import { isExample } from "../lib/exampleMode.js";
@@ -20,6 +20,7 @@ import { mountSortCommandButton } from "../components/sortCommandDialog/sortComm
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
+import { mountStatistics } from "../components/statistics/statistics.js"
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
@@ -62,8 +63,7 @@ let baseSubtitle = '' // subtítulo de la vista sin búsqueda (totales)
 /** Pinta el subtítulo: los totales o, con la búsqueda activa, "X of Y" según las cards visibles. */
 function updateSubtitle() {
     if (!pageSubtitle) return
-    const query = document.querySelector<HTMLInputElement>('.search-input')?.value.trim() ?? ''
-    if (query && characterCardContainer.getAttribute('aria-busy') !== 'true') {
+    if (characterCardContainer.hasAttribute('data-filtered') && characterCardContainer.getAttribute('aria-busy') !== 'true') {
         const total = topLevelCards(characterCardContainer).length
         pageSubtitle.textContent = t.search.shown(visibleCards(characterCardContainer).length, total)
     } else {
@@ -76,12 +76,8 @@ function showJump() {
     const id = takeJump()
     const card = id === null ? undefined : topLevelCards(characterCardContainer).find(c => c.dataset.itemId === String(id))
     if (!card) return
-    const search = document.querySelector<HTMLInputElement>('.search-input')
-    if (search?.value) {
-        // El filtro podría estar ocultándola.
-        search.value = ''
-        search.dispatchEvent(new Event('input'))
-    }
+    // Un filtro podría estar ocultándola.
+    if (characterCardContainer.hasAttribute('data-filtered')) characterCardContainer.dispatchEvent(new Event(CLEAR_FILTERS_EVENT))
     // En microtarea para ir después de `restoreFocus`, que también espera a una.
     queueMicrotask(() => {
         card.focus({ preventScroll: true })
@@ -238,6 +234,10 @@ mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 // La copia de seguridad es de los datos reales: en el ejemplo no se ofrece.
 if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
+mountStatistics(document.querySelector<HTMLElement>('.sidebar-nav'), async () => {
+    const { current } = await openCollection()
+    return { collection: current, items: await openItems() }
+})
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
 // La barra de búsqueda va antes que los botones: el CSS los coloca por orden.
