@@ -157,3 +157,9 @@
     font-size: 14px;
   }
 }
+
+/* En la lista compacta va en la fila, después del kakera */
+:is(.card-grid[data-layout="list"] > *, .drag-ghost.in-list) .note-btn {
+  position: static;
+  flex-shrink: 0;
+}

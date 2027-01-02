@@ -19,6 +19,7 @@ export class CharacterCard {
         card.className = "character-card"
         card.id = 'char-' + id
         card.dataset.search = name
+        card.dataset.kakera = String(kakera) // lo lee el filtro por rango
         if (id !== undefined) {
             card.dataset.itemId = String(id)
             card.dataset.itemType = "character"

@@ -1,8 +1,10 @@
 import { announce } from "../../lib/announce.js";
-import { FILTERED_EVENT } from "../../app/channels.js";
+import { CLEAR_FILTERS_EVENT, FILTERED_EVENT } from "../../app/channels.js";
 import { SEARCH_HIDDEN_CLASS, visibleCards } from "../../grid/gridCards.js";
 import { isTypingTarget } from "../../lib/keys.js";
-import { matchesQuery } from "../../domain/search.js";
+import { inKakeraRange, matchesQuery } from "../../domain/search.js";
+import { mountKakeraFilter } from "../kakeraFilter/kakeraFilter.js";
+import { mountLayoutToggle } from "../layoutToggle/layoutToggle.js";
 import { t } from "../../i18n/index.js";
 import "./searchBar.css";
 
@@ -54,6 +56,8 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
 
     bar.append(icon, input, hint, clear);
     parent.appendChild(bar);
+    const kakera = mountKakeraFilter(bar, onInput);
+    mountLayoutToggle(bar, container);
 
     const cards = () =>
         Array.from(container.children).filter((c): c is HTMLElement => c instanceof HTMLElement && c.dataset.itemId !== undefined);
@@ -62,17 +66,21 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
         const query = input.value;
         let visible = 0;
         const all = cards();
+        const range = kakera.range();
         for (const card of all) {
-            const show = matchesQuery(query, card.dataset.search ?? '');
+            const values = (card.dataset.kakera ?? '').split(' ').filter(Boolean).map(Number);
+            const show = matchesQuery(query, card.dataset.search ?? '') && inKakeraRange(values, range);
             card.classList.toggle(SEARCH_HIDDEN_CLASS, !show);
             if (show) visible++;
         }
         bar.classList.toggle('has-value', query.length > 0);
-        if (query.trim() && all.length > 0 && visible === 0) {
-            container.dataset.noResults = t.search.noMatches(query.trim());
+        if ((query.trim() || kakera.active()) && all.length > 0 && visible === 0) {
+            container.dataset.noResults = query.trim() ? t.search.noMatches(query.trim()) : t.range.noMatches;
         } else {
             delete container.dataset.noResults;
         }
+        // El subtítulo pasa a "X of Y" con cualquiera de los dos filtros.
+        container.toggleAttribute('data-filtered', query.trim() !== '' || kakera.active());
         container.dispatchEvent(new Event(FILTERED_EVENT));
         return visible;
     }
@@ -80,14 +88,16 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     /** Filtra al teclear y avisa del número de resultados a los lectores de pantalla. */
     function onInput() {
         const visible = apply();
-        if (!input.value.trim()) return;
+        if (!input.value.trim() && !kakera.active()) return;
         // Con la página bajada, los resultados quedarían por encima de lo que se ve.
         if (window.scrollY > 0) window.scrollTo(0, 0);
         announce(t.search.results(visible));
     }
 
-    function reset() {
+    /** Vacía el texto; con `all`, también el rango de kakera. */
+    function reset(all = false) {
         input.value = '';
+        if (all) kakera.reset();
         apply();
     }
 
@@ -118,7 +128,8 @@ export function mountSearchBar(parent: HTMLElement | null, container: HTMLElemen
     // Al repintar o reordenar el contenedor, el filtro se reaplica a las cards nuevas.
     new MutationObserver(apply).observe(container, { childList: true });
     // Cambiar de vista (dashboard <-> canal) empieza sin filtro.
-    window.addEventListener('hashchange', reset);
+    window.addEventListener('hashchange', () => reset(true));
+    container.addEventListener(CLEAR_FILTERS_EVENT, () => reset(true));
 
     return bar;
 }
