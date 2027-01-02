@@ -9,6 +9,16 @@ export default interface Collection {
     /** Imagen del icono ya reducida, como `data:image/…`. Sin ella se ven las iniciales. */
     image?: string;
     position?: number;
+    /** Lo que se sabe del orden en Discord, para poder mandar solo los cambios. No va en la copia de seguridad. */
+    discordOrder?: DiscordOrder;
+}
+
+/** La web no ve Discord: solo sabe el orden que se importó o que el usuario dice haber enviado. */
+export interface DiscordOrder {
+    /** Nombres en el último orden confirmado. Sin él, solo vale el comando completo. */
+    known?: string[];
+    /** Orden cuyos comandos se copiaron sin decir después si se enviaron. */
+    copied?: string[];
 }
 
 export interface CollectionWithItems {

@@ -7,7 +7,7 @@ import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
 import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { followOutsideChanges, openCollection, OpenCollection, openItems } from "../app/collections.js";
+import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { takeJump } from "../app/jump.js";
@@ -244,7 +244,10 @@ mountSelection(document.querySelector<HTMLElement>('.content-header'), character
     onDelete: (ids) => deleteCharacters(ids, paintedGroupId()),
 })
 mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))
-mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
+mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), async () => {
+    const { current } = await openCollection()
+    return { collectionId: current.id, items: await getAll(current.id), order: current.discordOrder ?? {} }
+})
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
 render()

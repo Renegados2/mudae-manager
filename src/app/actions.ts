@@ -1,8 +1,9 @@
 import { openCategoryPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { openRenameDialog } from "../components/renameDialog/renameDialog.js";
 import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
-import { deleteCollection, getAll, restoreCollection, update } from "../data/collectionStore.js";
+import { deleteCollection, getAll, listCollections, restoreCollection, saveDiscordOrder, update } from "../data/collectionStore.js";
 import Character from "../domain/character.js";
+import { DiscordOrder } from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
@@ -11,6 +12,7 @@ import {
 } from "../domain/operations.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
+import { flattenNames, orderAfterImport } from "../domain/sortCommand.js";
 import { t } from "../i18n/index.js";
 import { announce } from "../lib/announce.js";
 import { notifyDataChanged } from "./channels.js";
@@ -117,6 +119,7 @@ export async function importCharacters(collectionId: number, characters: readonl
         return applyImport(items, characters, remove);
     });
     const { added, updated, missing } = diffImport(before, characters);
+    await learnOrder(collectionId, after, characters);
     const stillMissing = new Set(diffImport(after, characters).missing.map(m => m.character.id));
     const removed = missing.map(m => m.character.id!).filter(id => !stillMissing.has(id));
 
@@ -125,6 +128,17 @@ export async function importCharacters(collectionId: number, characters: readonl
     const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed } : undefined;
     if (!queueToast(message, undo)) queueToast(message); // no cabe: al menos, el resumen
     return summary;
+}
+
+/** Apunta el orden de Discord que enseña la lista importada. Si falla, la importación ya está guardada y vale igual. */
+async function learnOrder(collectionId: number, items: DashboardItem[], listed: readonly Character[]): Promise<void> {
+    try {
+        const previous = (await listCollections()).find(c => c.id === collectionId)?.discordOrder;
+        const order = orderAfterImport(previous, flattenNames(items), listed);
+        if (order && order !== previous) await saveDiscordOrder(collectionId, order);
+    } catch (err) {
+        console.error("No se pudo apuntar el orden de Discord:", err);
+    }
 }
 
 /** Enseña el aviso que dejó la página anterior. Deshacer recupera a los borrados, pero mantiene lo añadido y actualizado. */
@@ -262,6 +276,21 @@ export function renameCategory(id: number, current: string): void {
         notifyDataChanged();
     });
 }
+
+// ---- orden en Discord
+
+/** Apunta que el usuario ya ha enviado `names` en ese orden. Se puede deshacer, por si se ha pulsado sin enviarlo. */
+export async function markOrderSent(collectionId: number, names: string[], previous: DiscordOrder): Promise<void> {
+    try {
+        await saveDiscordOrder(collectionId, { known: names });
+        offerUndo(t.sort.marked, () => saveDiscordOrder(collectionId, previous), t.sort.unmarked, t.sort.markFailed);
+    } catch (err) {
+        console.error("No se pudo apuntar el orden enviado:", err);
+        showToast(t.sort.markFailed);
+    }
+}
+
+export { saveDiscordOrder } from "../data/collectionStore.js";
 
 /** Crea o guarda una colección. Devuelve su id; abrirla o repintar es cosa de quien llama. */
 export { saveCollection } from "../data/collectionStore.js";
