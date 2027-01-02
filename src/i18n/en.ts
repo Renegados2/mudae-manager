@@ -126,6 +126,25 @@ export const en = {
         copyAgain: "✓ Copy again",
         failed: "Could not read your collection. Try again.",
         copyFailed: "Copy failed",
+        modes: "What to send",
+        changes: "Only the changes",
+        full: "Full order",
+        changesSummary: (commands: number) => commands === 1
+            ? "This moves only what changed. Send it to Discord:"
+            : `${commands} commands that move only what changed. Send them to Discord in this order:`,
+        changesNote: "Based on the order you last imported or marked as sent. If the order in Discord has changed since then, use the full order.",
+        unchanged: "Nothing to send: this is the order you last imported or marked as sent.",
+        fullIsShorter: "Sending only the changes would not be shorter this time.",
+        sent: (commands: number) => commands === 1 ? "I've sent it" : "I've sent them all",
+        sentHint: "After sending, press the button below. Next time you will get a short command with only what changed.",
+        marked: "Order saved. Next time you can send only the changes.",
+        unmarked: "No longer marked as sent.",
+        markFailed: "Could not save the order. Try again.",
+        pending: "Did you send the commands you copied last time?",
+        pendingNote: "With your answer, we can work out what has changed since then. If you are not sure, send the full order.",
+        pendingYes: "Yes, all of them",
+        pendingNo: "No",
+        pendingUnsure: "Some, or not sure",
     },
     select: {
         start: "Select",
@@ -169,6 +188,24 @@ export const en = {
         restored: "Your previous order is back.",
         restoreFailed: "Could not restore the previous order.",
         failed: "Could not sort. Nothing was changed.",
+    },
+    copy: {
+        button: "Copy to…",
+        menu: "Copy to collection…",
+        title: (name: string) => `Copy ${name} to…`,
+        filter: "Filter collections",
+        empty: "No collection matches.",
+        noCollections: "There is only one collection. Create another with the + button next to Collections.",
+        done: (target: string, category: string | null, added: number, sorted: number, skipped: number) => {
+            const parts = [`${num(added)} added`];
+            if (sorted > 0) parts.push(`${num(sorted)} sorted into the category`);
+            if (skipped > 0) parts.push(`${num(skipped)} already there`);
+            return `Copied to ${target}${category === null ? "" : ` (#${category})`}: ${parts.join(", ")}.`;
+        },
+        nothing: (target: string) => `Nothing to copy: it is all in ${target} already.`,
+        undone: (target: string) => `Copy to ${target} undone.`,
+        undoFailed: "Could not undo the copy.",
+        failed: "Could not copy. The other collection may have a character with the same name as the category.",
     },
     undo: {
         action: "Undo",
@@ -240,6 +277,7 @@ export const en = {
     },
     collections: {
         defaultName: "My collection",
+        exampleName: "Example",
         heading: "Collections",
         create: "Create collection",
         edit: (name: string) => `Edit collection ${name}`,
