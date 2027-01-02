@@ -29,6 +29,7 @@ import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js
 import { openFillDialog, openPositionDialog } from "../components/moveDialogs/moveDialogs.js";
 import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
+import "../lib/offline.js";
 
 const cardContainerID = 'character-card-container'
 /** Los esqueletos solo aparecen si la lectura tarda más que esto (evita el parpadeo cuando es instantánea). */
