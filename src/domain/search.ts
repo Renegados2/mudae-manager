@@ -18,3 +18,15 @@ export function matchesQuery(query: string, text: string): boolean {
     if (needle === "") return true;
     return text.split("\n").some(name => normalizeText(name).includes(needle));
 }
+
+/** Rango de kakera, con los dos extremos incluidos; un extremo sin poner no limita. */
+export interface KakeraRange {
+    min: number | null;
+    max: number | null;
+}
+
+/** ¿Alguno de estos valores cae en el rango? Sin límites vale todo, también una categoría vacía. */
+export function inKakeraRange(values: readonly number[], { min, max }: KakeraRange): boolean {
+    if (min === null && max === null) return true;
+    return values.some(v => (min === null || v >= min) && (max === null || v <= max));
+}
