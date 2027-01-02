@@ -51,7 +51,7 @@ test("rechaza lo que no es una copia válida", () => {
     const cases = [
         ["hola", "notBackup"],
         ["[]", "notBackup"],
-        [broken(d => { d.version = 2; }), "newer"],
+        [broken(d => { d.version = 3; }), "newer"],
         [broken(d => { d.collections = []; }), "damaged"],
         [broken(d => { d.collections[0].items[0].imgUrl = "javascript:alert(1)"; }), "damaged"],
         [broken(d => { d.collections[0].items[1].characters[0].kakera = "1"; }), "damaged"],
