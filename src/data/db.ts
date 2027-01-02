@@ -1,5 +1,6 @@
 import { COLLECTION_COLORS } from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
+import { isExample } from "../lib/exampleMode.js";
 import { t } from "../i18n/index.js";
 
 export const ITEMS = "DashboardItems";
@@ -7,7 +8,8 @@ export const COLLECTIONS = "Collections";
 /** Índice de los items por la colección a la que pertenecen. */
 export const BY_COLLECTION = "by_collection";
 
-const DB_NAME = "MudaeManager";
+/** El ejemplo de la portada va en otra base de datos: no puede tocar la colección del visitante. */
+const DB_NAME = isExample ? "MudaeManagerExample" : "MudaeManager";
 /** 1: una sola colección · 2: tabla de colecciones, y cada item guarda la suya. */
 const DB_VERSION = 2;
 

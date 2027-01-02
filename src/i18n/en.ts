@@ -220,6 +220,7 @@ export const en = {
     },
     collections: {
         defaultName: "My collection",
+        exampleName: "Example",
         heading: "Collections",
         create: "Create collection",
         edit: (name: string) => `Edit collection ${name}`,
