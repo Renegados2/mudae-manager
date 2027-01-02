@@ -3,6 +3,7 @@ import { defineConfig } from "vitest/config";
 import { menuButtonHtml, railHtml, sidebarHtml, topbarHtml } from "./src/components/sidebar/sidebar.js";
 import { en } from "./src/i18n/en.js";
 import { enPages } from "./src/i18n/enPages.js";
+import { serviceWorker } from "./src/lib/serviceWorker.js";
 
 const texts: Record<string, string> = { ...en.html, ...enPages };
 
@@ -39,6 +40,8 @@ const htmlTexts = {
                 return texts[key];
             });
             return filled.replace("</head>", () => `    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2b2d31">
     ${openGraph(filled)}</head>`);
         },
     },
@@ -83,9 +86,35 @@ const protectBuild = {
     },
 };
 
+/** Archivos de `public/` que hacen falta para usar la web sin conexión. */
+const OFFLINE_PUBLIC = ["/manifest.webmanifest", "/favicon.ico", "/apple-touch-icon.png", "/assets/logo.svg", "/assets/kakera.webp",
+    "/assets/icon-192.png", "/assets/icon-512.png"];
+
+/** Escribe `sw.js` con la lista de lo compilado. Su nombre de caché cambia con cualquier cambio en las páginas o en sus archivos. */
+const offline = {
+    name: "offline",
+    apply: "build" as const,
+    generateBundle: {
+        order: "post" as const,
+        handler(this: { emitFile(file: { type: "asset"; fileName: string; source: string }): string }, _: unknown, bundle: Record<string, object>) {
+            const files = [...OFFLINE_PUBLIC];
+            let content = "";
+            for (const [name, output] of Object.entries(bundle).sort(([a], [b]) => a.localeCompare(b))) {
+                if (name === "404.html") continue;
+                // Las direcciones sin .html, como las sirve Cloudflare: una respuesta redirigida no sirve para abrir una página.
+                files.push("/" + name.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, ""));
+                content += name.endsWith(".html") ? String((output as { source?: unknown }).source) : name;
+            }
+            let hash = 0;
+            for (let i = 0; i < content.length; i++) hash = (hash * 31 + content.charCodeAt(i)) >>> 0;
+            this.emitFile({ type: "asset", fileName: "sw.js", source: serviceWorker(hash.toString(36), files) });
+        },
+    },
+};
+
 export default defineConfig({
     appType: "mpa",
-    plugins: [htmlTexts, protectBuild],
+    plugins: [htmlTexts, protectBuild, offline],
     // IndexedDB guarda los datos por origen: con otro puerto la colección parecería vacía.
     server: { port: 3000, strictPort: true },
     preview: { port: 3000, strictPort: true },
