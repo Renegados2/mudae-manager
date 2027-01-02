@@ -83,8 +83,14 @@ export function resolveDrop(
     x: number,
     y: number,
     draggedId: number,
-    draggedType: ItemType
+    draggedType: ItemType,
+    vertical = false
 ): DropDecision {
+    // En la lista, antes y después es arriba y abajo: con los ejes cambiados, la columna es una sola fila.
+    if (vertical) {
+        const flip = ({ left, top, width, height }: Rect): Rect => ({ left: top, top: left, width: height, height: width });
+        return resolveDrop(cards.map(c => ({ ...c, rect: flip(c.rect) })), y, x, draggedId, draggedType);
+    }
     const none: DropDecision = { kind: "none" };
 
     const row = rowsOf(cards).find(r => y >= r[0].rect.top && y <= r[0].rect.top + Math.max(...r.map(c => c.rect.height)));

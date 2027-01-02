@@ -28,6 +28,50 @@ export function collectionStats(items: readonly DashboardItem[]): CollectionStat
     return total;
 }
 
+export interface CategoryStats extends CollectionStats {
+    /** null: los personajes sueltos, fuera de las categorías. */
+    name: string | null;
+    average: number;
+}
+
+export interface Statistics extends CollectionStats {
+    average: number;
+    /** Los de más kakera, de mayor a menor. */
+    top: Character[];
+    /** Las categorías (y los sueltos, si los hay) de más a menos valor. */
+    categories: CategoryStats[];
+}
+
+const TOP_COUNT = 10;
+
+const average = ({ characters, kakera }: CollectionStats): number => characters ? Math.round(kakera / characters) : 0;
+
+/** Foto de la colección tal como está ahora. */
+export function statistics(items: readonly DashboardItem[]): Statistics {
+    const all: Character[] = [];
+    const loose: Character[] = [];
+    const categories: CategoryStats[] = [];
+    const add = (name: string | null, characters: readonly Character[]) => {
+        const stats = characterStats(characters);
+        categories.push({ name, ...stats, average: average(stats) });
+    };
+    for (const item of items) {
+        if (item.type !== "group") loose.push(item);
+        else {
+            add(item.name, item.characters ?? []);
+            all.push(...item.characters ?? []);
+        }
+    }
+    all.push(...loose);
+    // Sin categorías, una fila "sin categoría" solo repetiría los totales.
+    if (categories.length && loose.length) add(null, loose);
+    categories.sort((a, b) => b.kakera - a.kakera);
+
+    const total = characterStats(all);
+    const value = (c: Character) => Number.isFinite(c.kakera) ? c.kakera : 0;
+    return { ...total, average: average(total), top: [...all].sort((a, b) => value(b) - value(a)).slice(0, TOP_COUNT), categories };
+}
+
 /** "148 characters · 52,300 kakera" */
 export function formatStats(stats: CollectionStats): string {
     return t.stats(stats.characters, stats.kakera);
