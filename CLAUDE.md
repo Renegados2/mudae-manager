@@ -44,6 +44,7 @@ Todo el código está en `src/`. El plan por fases y las reglas entre capas: htt
 ## Reglas del dominio
 
 - **`$sm`**: separador `$` sin espacios, máximo 2000 caracteres por comando, un nombre nunca se parte entre comandos, y se envía primero el bloque de posiciones altas (el comando que lleva el nº 1 va el último). Las categorías se expanden en su sitio usando su propio orden. Constantes en `domain/sortCommand.ts`.
+- **Solo los cambios**: `buildChangeCommands` compara con el último orden conocido de Discord (`discordOrder` en la colección: lo que se importó entero o se marcó como enviado) y mueve lo mínimo con `$smpos`, o `$sm` para el principio. Copiar no es enviar: si se copia y no se marca, la próxima vez el diálogo lo pregunta. Ante la duda, el orden completo. No va en la copia de seguridad ni sube la versión de IndexedDB.
 - **Colecciones**: una por servidor de Discord, independientes; siempre queda al menos una. La copia de seguridad las guarda todas, y restaurar las sustituye.
 - **Importar**: el nombre nunca se corta; sin kakera se guarda con 0, y las líneas que no se entienden se enseñan. Volver a importar añade los nuevos y actualiza kakera e imagen sin mover a nadie; un 0 no borra un kakera conocido, y los ausentes solo se borran si el usuario los marca (`domain/importDiff.ts`). Miles con punto o con coma.
 - **Copia de seguridad**: `domain/backup.ts` valida el archivo entero antes de tocar datos. Si cambia el formato, sube `VERSION`.

@@ -7,7 +7,7 @@ import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
 import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { followOutsideChanges, openCollection, OpenCollection, openItems } from "../app/collections.js";
+import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
 import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { seedExample } from "../app/example.js";
@@ -249,7 +249,10 @@ mountSelection(document.querySelector<HTMLElement>('.content-header'), character
     onCopy: (ids) => chooseCopy(ids, t.characters(ids.length), paintedGroupId()),
 })
 mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))
-mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
+mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), async () => {
+    const { current } = await openCollection()
+    return { collectionId: current.id, items: await getAll(current.id), order: current.discordOrder ?? {} }
+})
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
 // En el ejemplo, primero se rellena; el aviso pinta la cuadrícula y la barra lateral.

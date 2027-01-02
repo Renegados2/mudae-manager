@@ -1,4 +1,4 @@
-import Collection, { CollectionWithItems } from "../domain/collection.js";
+import Collection, { CollectionWithItems, DiscordOrder } from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import { BY_COLLECTION, COLLECTIONS, getDatabase, ITEMS } from "./db.js";
 
@@ -99,13 +99,24 @@ export function saveCollection(collection: Collection): Promise<number> {
         const existing = collections.getAll();
         existing.onsuccess = guard(() => {
             const all = existing.result as Collection[];
-            if (collection.id !== undefined && !all.some(c => c.id === collection.id)) {
-                throw new Error(`No existe la colección ${collection.id}`);
-            }
+            const stored = all.find(c => c.id === collection.id);
+            if (collection.id !== undefined && !stored) throw new Error(`No existe la colección ${collection.id}`);
             const last = Math.max(0, ...all.map(c => c.position ?? 0));
-            saved = collections.put({ ...collection, position: collection.position ?? last + 1 });
+            // El orden de Discord solo lo cambia `saveDiscordOrder`: el de quien edita puede haberse quedado viejo.
+            saved = collections.put({ ...collection, position: collection.position ?? last + 1, discordOrder: stored?.discordOrder });
         });
         return () => saved.result as number;
+    });
+}
+
+export function saveDiscordOrder(collectionId: number, discordOrder: DiscordOrder): Promise<void> {
+    return run("readwrite", ({ collections }, guard) => {
+        const stored = collections.get(collectionId);
+        stored.onsuccess = guard(() => {
+            if (!stored.result) throw new Error(`No existe la colección ${collectionId}`);
+            collections.put({ ...stored.result, discordOrder });
+        });
+        return () => undefined;
     });
 }
 
