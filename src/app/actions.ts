@@ -7,8 +7,8 @@ import { DiscordOrder } from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreCopied,
-    restoreOrder, restoreRemoved, sortItems, SortOptions,
+    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, fillGroup, KakeraRange, kakeraMatches, moveBlock, moveCharacters,
+    moveInGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
@@ -176,16 +176,38 @@ const cardsIn = (items: readonly DashboardItem[], groupId: number | null): reado
 };
 
 /**
- * Guarda el nuevo puesto de una card que el arrastre ya ha movido en pantalla: ni anuncia ni repinta.
+ * Guarda un cambio que recoloca `ids` (que acaban en `toGroupId`) y, si de verdad cambia algo, ofrece deshacerlo.
+ * `message` es el aviso, con la colección de antes y la de después.
+ */
+async function applyMove(
+    ids: () => readonly number[], toGroupId: number | null, change: (items: DashboardItem[]) => DashboardItem[],
+    message: (before: DashboardItem[], after: DashboardItem[]) => string, createdGroupId?: number
+): Promise<DashboardItem[]> {
+    const collectionId = (await openCollection()).current.id;
+    let before: DashboardItem[] = [];
+    const after = await update(collectionId, items => {
+        before = items;
+        return change(items);
+    });
+    if (after.length !== before.length || after.some((item, i) => item !== before[i])) {
+        const moved = ids();
+        const undo = () => update(collectionId, current => restoreMoved(current, before, moved, toGroupId, createdGroupId));
+        offerUndo(message(before, after), undo, t.undo.moved, t.undo.moveFailed);
+    }
+    return after;
+}
+
+/**
+ * Guarda el nuevo puesto de una card que el arrastre ya ha movido en pantalla: no repinta.
  * Si falla, avisa y lanza el error, para que el arrastre la devuelva a su sitio.
  */
 export async function saveOrder(id: number, groupId: number | null, position: number): Promise<DashboardItem[]> {
     let name = t.card.fallbackName;
     try {
-        return await changeItems(items => {
+        return await applyMove(() => [id], groupId, items => {
             name = nameOf(cardsIn(items, groupId), id, name);
             return groupId === null ? moveItem(items, id, position) : moveInGroup(items, groupId, id, position);
-        });
+        }, (_before, after) => t.move.movedToPosition(name, position, cardsIn(after, groupId).length));
     } catch (err) {
         showToast(t.move.failed(name));
         throw err;
@@ -195,24 +217,53 @@ export async function saveOrder(id: number, groupId: number | null, position: nu
 /** Menú de la card: Move to top / position… / bottom. */
 export async function moveToPosition(id: number, groupId: number | null, position: number): Promise<void> {
     try {
-        const cards = cardsIn(await saveOrder(id, groupId, position), groupId);
-        announce(t.move.movedToPosition(nameOf(cards, id, t.card.fallbackName), position, cards.length));
+        await saveOrder(id, groupId, position);
     } catch (err) {
         console.error("No se pudo mover la card:", err);
     }
     notifyDataChanged();
 }
 
-/** Mueve personajes entre la colección (`null`) y las categorías. `notify`: avisar en pantalla (al arrastrar ya se ve dónde cae). */
-export async function moveToCategory(ids: readonly number[], fromGroupId: number | null, toGroupId: number | null, notify = false): Promise<void> {
+/** Lleva los personajes seleccionados, juntos, a partir de la posición `position` de la vista. */
+export async function moveSelection(ids: readonly number[], groupId: number | null, position: number): Promise<void> {
+    const name = t.characters(ids.length);
+    try {
+        await applyMove(() => ids, groupId, items => moveBlock(items, ids, groupId, position), () => t.move.movedBlock(name, position));
+    } catch (err) {
+        console.error("No se pudo mover la selección:", err);
+        showToast(t.move.failed(name));
+    }
+    notifyDataChanged();
+}
+
+/** Mete en la categoría los personajes con el kakera de `range`. */
+export async function fillByKakera(groupId: number, range: KakeraRange): Promise<void> {
+    let ids: number[] = [];
+    let category = t.category.fallbackName;
+    try {
+        await applyMove(() => ids, groupId, items => {
+            category = nameOf(items, groupId, category);
+            ids = [...kakeraMatches(items, groupId, range).values()].flat();
+            return fillGroup(items, groupId, range);
+        }, () => t.move.moved(t.characters(ids.length), category));
+    } catch (err) {
+        console.error("No se pudo llenar la categoría:", err);
+        showToast(t.move.failed(category));
+    }
+    notifyDataChanged();
+}
+
+/** Mueve personajes entre la colección (`null`) y las categorías. `createdGroupId`: el destino se acaba de crear para esto. */
+export async function moveToCategory(
+    ids: readonly number[], fromGroupId: number | null, toGroupId: number | null, createdGroupId?: number
+): Promise<void> {
     let name = ids.length === 1 ? t.card.fallbackName : t.characters(ids.length);
     try {
-        const items = await changeItems(current => {
+        await applyMove(() => ids, toGroupId, current => {
             if (ids.length === 1) name = nameOf(cardsIn(current, fromGroupId), ids[0], name);
             return moveCharacters(current, ids, fromGroupId, toGroupId);
-        });
-        const message = t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(items, toGroupId, t.category.fallbackName));
-        if (notify) showToast(message); else announce(message);
+        }, (_before, after) => t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(after, toGroupId, t.category.fallbackName)),
+        createdGroupId);
     } catch (err) {
         console.error("No se pudo mover el personaje:", err);
         showToast(t.move.failed(name));
@@ -225,13 +276,27 @@ export async function chooseCategory(ids: readonly number[], name: string, fromG
     const groups = (await openItems()).filter((i): i is Group => i.type === "group" && i.id !== fromGroupId);
     const options: PickerOption[] = groups.map(g => ({ id: g.id!, label: g.name }));
     if (fromGroupId !== null) options.unshift({ id: null, label: t.move.toCollection });
-    if (options.length === 0) {
-        showToast(t.move.noCategories);
-        return;
-    }
     if (document.querySelector("dialog[open]")) return; // segunda pulsación mientras se leían las categorías
     const choice = await openCategoryPicker(t.move.toCategory(name), options);
-    if (choice) await moveToCategory(ids, fromGroupId, choice.id, true);
+    if (!choice) return;
+    if (choice.create === undefined) await moveToCategory(ids, fromGroupId, choice.id);
+    else if (choice.create === "") {
+        openRenameDialog("", name => moveToNewCategory(ids, fromGroupId, name), {
+            title: t.category.newTitle, submit: t.category.create, failed: t.category.createFailed,
+        });
+    } else {
+        await moveToNewCategory(ids, fromGroupId, choice.create).catch(err => {
+            console.error("No se pudo crear la categoría:", err);
+            showToast(t.category.createFailed);
+        });
+    }
+}
+
+/** Crea la categoría (o usa la que ya se llame así) y mete los personajes. */
+async function moveToNewCategory(ids: readonly number[], fromGroupId: number | null, name: string): Promise<void> {
+    const known = new Set((await openItems()).map(i => i.id));
+    const group = await createCategory(name);
+    await moveToCategory(ids, fromGroupId, group.id!, known.has(group.id) ? undefined : group.id);
 }
 
 // ---- copiar a otra colección
