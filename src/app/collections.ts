@@ -1,6 +1,7 @@
-import { getAll, listCollections, onOtherTabChange, update } from "../data/collectionStore.js";
+import { getAll, getHistory, listCollections, onOtherTabChange, update } from "../data/collectionStore.js";
 import Collection from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
+import { ImportRecord } from "../domain/history.js";
 import { isExample } from "../lib/exampleMode.js";
 import { notifyDataChanged, routeCollectionId } from "./channels.js";
 
@@ -50,6 +51,12 @@ export async function openCollection(): Promise<OpenCollection> {
 /** Lo que hay en la colección abierta, en orden. */
 export async function openItems(): Promise<DashboardItem[]> {
     return getAll((await openCollection()).current.id);
+}
+
+/** Nombre e historial de importaciones de la colección abierta. */
+export async function openHistory(): Promise<{ name: string; records: ImportRecord[] }> {
+    const { current } = await openCollection();
+    return { name: current.name, records: await getHistory(current.id) };
 }
 
 /** Todas las colecciones con su contenido, y cambiarlas por las de una copia de seguridad. */

@@ -10,6 +10,7 @@ import {
     addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, gatherInCategory, matchForCategory, moveCharacters,
     moveInGroup, moveItem, renameGroup, restoreCopied, restoreGathered, restoreOrder, restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
+import { ImportRecord, importRecord } from "../domain/history.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
 import { flattenNames, orderAfterImport } from "../domain/sortCommand.js";
@@ -107,6 +108,8 @@ interface ImportRemoval {
     before: DashboardItem[];
     /** Ids de los personajes borrados. */
     removed: number[];
+    /** Lo apuntado en el historial, para corregirlo al recuperarlos. */
+    record: ImportRecord | null;
 }
 
 /**
@@ -115,10 +118,11 @@ interface ImportRemoval {
  */
 export async function importCharacters(collectionId: number, characters: readonly Character[], remove: readonly Character[]): Promise<string> {
     let before: DashboardItem[] = [];
+    let record: ImportRecord | null = null;
     const after = await update(collectionId, items => {
         before = items;
         return applyImport(items, characters, remove);
-    });
+    }, (old, current) => record = importRecord(old, current, Date.now()));
     const { added, updated, missing } = diffImport(before, characters);
     await learnOrder(collectionId, after, characters);
     const stillMissing = new Set(diffImport(after, characters).missing.map(m => m.character.id));
@@ -126,7 +130,7 @@ export async function importCharacters(collectionId: number, characters: readonl
 
     const summary = t.import.summary(added.length, updated.length, removed.length);
     const message = summary ? t.import.complete(summary) : `${t.import.unchanged}.`;
-    const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed } : undefined;
+    const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed, record } : undefined;
     if (!queueToast(message, undo)) queueToast(message); // no cabe: al menos, el resumen
     return summary;
 }
@@ -151,7 +155,7 @@ export function showQueuedNotice(): void {
         showToast(queued.message);
         return;
     }
-    const { collectionId, before, removed } = removal;
+    const { collectionId, before, removed, record } = removal;
     const after = removed.reduce<DashboardItem[]>((items, id) => {
         const group = items.find(i => i.type === "group" && i.characters.some(c => c.id === id));
         return group ? deleteFromGroup(items, group.id!, id) : deleteItem(items, id);
@@ -159,7 +163,9 @@ export function showQueuedNotice(): void {
     const name = t.characters(removed.length);
     offerUndo(
         queued.message,
-        () => update(collectionId, current => restoreRemoved(current, before, after)),
+        () => update(collectionId, current => restoreRemoved(current, before, after),
+            // Sin esto, el historial enseñaría una bajada del total que se ha deshecho.
+            (_, current) => record && { ...record, ...collectionStats(current), removed: 0 }),
         t.undo.restored(name, removed.length), t.undo.failed(name), t.undo.removal,
     );
 }
