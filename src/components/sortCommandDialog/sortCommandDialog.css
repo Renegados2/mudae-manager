@@ -82,6 +82,8 @@
 }
 
 .sort-copy,
+.sort-sent,
+.sort-answer,
 .sort-dialog-close {
   appearance: none;
   align-self: flex-start;
@@ -95,7 +97,9 @@
   cursor: pointer;
 }
 
-.sort-copy:hover {
+.sort-copy:hover,
+.sort-sent:hover,
+.sort-answer:hover {
   background: var(--accent-hover);
 }
 
@@ -108,4 +112,66 @@
   margin: 0 0 16px;
   color: var(--kakera);
   font-size: 13px;
+}
+
+.sort-dialog-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sort-sent {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.sort-actions,
+.sort-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sort-modes {
+  margin: 12px 0;
+}
+
+.sort-mode {
+  appearance: none;
+  padding: 8px 14px;
+  color: var(--text-normal);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sort-mode[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--surface-active);
+  border-color: var(--accent);
+}
+
+.sort-pending {
+  margin: 8px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.sort-pending-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .sort-mode,
+  .sort-copy,
+  .sort-sent,
+  .sort-answer,
+  .sort-dialog-close {
+    min-height: 44px;
+  }
 }
