@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillGroup, kakeraMatches, moveBlock, moveCharacters, restoreMoved } from "../../src/domain/operations.ts";
+import { fillGroup, kakeraMatches, moveBlock, moveCharacters, moveIntoNewGroup, restoreMoved } from "../../src/domain/operations.ts";
 
 const loose = (id, kakera = 100) => ({ id, type: "character", name: `c${id}`, kakera, position: id });
 const inside = (id, kakera = 100) => ({ id, name: `c${id}`, kakera, position: 1 });
@@ -34,6 +34,14 @@ describe("mover y deshacer", () => {
         const withNew = [...before, group(20, [])];
         const after = moveCharacters(withNew, [1], null, 20);
         expect(ids(restoreMoved(after, withNew, [1], 20, 20))).toEqual([1, 2]);
+    });
+
+    it("la categoría nueva queda en el mejor puesto de los que entran", () => {
+        const withNew = [...base(), group(20, [])];
+        const after = moveIntoNewGroup(withNew, [4, 2], null, 20);
+        expect(ids(after)).toEqual([1, [20, [2, 4]], [10, [3]], [11, [5]]]);
+        expect(ids(restoreMoved(after, withNew, [4, 2], 20, 20))).toEqual(ids(base()));
+        expect(ids(moveIntoNewGroup(withNew, [3], 10, 20))).toEqual([1, 2, [10, []], [20, [3]], 4, [11, [5]]]);
     });
 
     it("si la categoría de origen ya no existe, vuelven sueltos", () => {

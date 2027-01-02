@@ -132,6 +132,19 @@ export function fillGroup(items: readonly DashboardItem[], groupId: number, rang
     return result;
 }
 
+/**
+ * Mueve personajes a una categoría recién creada y la coloca donde estaba el mejor puesto de ellos (el más cercano al 1).
+ * Si salen de otra categoría, queda justo detrás de esa.
+ */
+export function moveIntoNewGroup(
+    items: readonly DashboardItem[], ids: readonly number[], fromGroupId: number | null, groupId: number
+): DashboardItem[] {
+    const position = fromGroupId === null
+        ? items.findIndex(i => ids.includes(i.id!)) + 1
+        : indexOfItem(items, fromGroupId) + 2;
+    return moveItem(moveCharacters(items, ids, fromGroupId, groupId), groupId, position);
+}
+
 /** Borra varios elementos del primer nivel (`null`) o de una categoría. Los que ya no están se ignoran. */
 export function deleteItems(items: readonly DashboardItem[], ids: readonly number[], groupId: number | null): DashboardItem[] {
     const gone = new Set(ids);

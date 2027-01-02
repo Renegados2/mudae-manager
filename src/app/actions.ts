@@ -8,7 +8,7 @@ import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
     addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, fillGroup, KakeraRange, kakeraMatches, moveBlock, moveCharacters,
-    moveInGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, sortItems, SortOptions,
+    moveInGroup, moveIntoNewGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { ImportRecord, importRecord } from "../domain/history.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
@@ -267,7 +267,9 @@ export async function moveToCategory(
     try {
         await applyMove(() => ids, toGroupId, current => {
             if (ids.length === 1) name = nameOf(cardsIn(current, fromGroupId), ids[0], name);
-            return moveCharacters(current, ids, fromGroupId, toGroupId);
+            return createdGroupId === undefined
+                ? moveCharacters(current, ids, fromGroupId, toGroupId)
+                : moveIntoNewGroup(current, ids, fromGroupId, createdGroupId);
         }, (_before, after) => t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(after, toGroupId, t.category.fallbackName)),
         createdGroupId);
     } catch (err) {
