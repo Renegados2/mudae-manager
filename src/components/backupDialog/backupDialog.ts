@@ -61,7 +61,7 @@ function openBackupDialog(): void {
                 const now = new Date();
                 const pad = (n: number) => String(n).padStart(2, '0');
                 const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-                download(buildBackup(await readCollections(), now), `mudae-manager-${day}.json`);
+                download(buildBackup(await readCollections(true), now), `mudae-manager-${day}.json`);
                 keepData();
             } catch (err) {
                 console.error("backupDialog: no se pudo crear la copia:", err);

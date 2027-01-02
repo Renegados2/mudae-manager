@@ -5,13 +5,15 @@ import { t } from "../i18n/index.js";
 
 export const ITEMS = "DashboardItems";
 export const COLLECTIONS = "Collections";
-/** Índice de los items por la colección a la que pertenecen. */
+/** Qué cambió cada importación. Aparte de los items, para que abrir una colección no lo lea. */
+export const HISTORY = "ImportHistory";
+/** Índice de los items y del historial por la colección a la que pertenecen. */
 export const BY_COLLECTION = "by_collection";
 
 /** El ejemplo de la portada va en otra base de datos: no puede tocar la colección del visitante. */
 const DB_NAME = isExample ? "MudaeManagerExample" : "MudaeManager";
-/** 1: una sola colección · 2: tabla de colecciones, y cada item guarda la suya. */
-const DB_VERSION = 2;
+/** 1: una sola colección · 2: tabla de colecciones, y cada item guarda la suya · 3: historial de kakera. */
+const DB_VERSION = 3;
 
 if (!window.indexedDB) {
     window.alert(t.errors.noIndexedDB);
@@ -28,7 +30,10 @@ export function getDatabase(): Promise<IDBDatabase> {
         };
         // Otra pestaña sigue abierta con la versión anterior: al cerrarla, la apertura continúa sola.
         request.onblocked = () => window.alert(t.errors.otherTab);
-        request.onupgradeneeded = () => upgrade(request.result, request.transaction!);
+        request.onupgradeneeded = ({ oldVersion }) => {
+            if (oldVersion < 2) createCollections(request.result, request.transaction!);
+            request.result.createObjectStore(HISTORY, { keyPath: "id", autoIncrement: true }).createIndex(BY_COLLECTION, "collectionId");
+        };
         request.onsuccess = () => {
             const db = request.result;
             // No bloquear a una pestaña que traiga una versión más nueva.
@@ -42,7 +47,7 @@ export function getDatabase(): Promise<IDBDatabase> {
 }
 
 /** Todo ocurre en la transacción de actualización: si algo falla, el navegador deja los datos como estaban. */
-function upgrade(db: IDBDatabase, transaction: IDBTransaction): void {
+function createCollections(db: IDBDatabase, transaction: IDBTransaction): void {
     for (const old of ["Character", "Group"]) {
         if (db.objectStoreNames.contains(old)) db.deleteObjectStore(old);
     }

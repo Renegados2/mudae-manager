@@ -22,6 +22,7 @@ import { mountCollectionRail } from "../components/collectionRail/collectionRail
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountStatistics } from "../components/statistics/statistics.js"
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
@@ -231,13 +232,16 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
-// La copia de seguridad es de los datos reales: en el ejemplo no se ofrece.
-if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
-const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountStatistics(document.querySelector<HTMLElement>('.sidebar-nav'), async () => {
     const { current } = await openCollection()
     return { collection: current, items: await openItems() }
 })
+// La copia de seguridad y el historial son de los datos reales: en el ejemplo no se ofrecen.
+if (!isExample) {
+    mountHistory(document.querySelector<HTMLElement>('.sidebar-nav'))
+    mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
+}
+const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
 // La barra de búsqueda va antes que los botones: el CSS los coloca por orden.
