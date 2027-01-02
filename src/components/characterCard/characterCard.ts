@@ -3,6 +3,9 @@ import { t } from "../../i18n/index.js";
 import { setCharacterImage } from "../../lib/characterImage.js";
 import "./characterCard.css";
 
+/** Hoja con la esquina doblada, con el mismo trazo que los demás iconos. */
+const NOTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l5 5v13H5z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h4"></path></svg>'
+
 export class CharacterCard {
     private character: Character;
     private onDelete: (character: Character) => void;
@@ -68,7 +71,7 @@ export class CharacterCard {
             noteButton.type = 'button'
             noteButton.className = 'note-btn'
             noteButton.tabIndex = -1
-            noteButton.textContent = '📝'
+            noteButton.innerHTML = NOTE_ICON
             noteButton.title = note
             noteButton.setAttribute('aria-label', t.note.buttonLabel(name))
             info.append(noteButton)

@@ -90,12 +90,18 @@
   padding: 4px 6px;
   border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 15px;
-  line-height: 1;
+  color: var(--muted);
+  line-height: 0;
   cursor: pointer;
 }
 
+.character-card .note-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
 .character-card .note-btn:hover {
+  color: var(--text);
   background: var(--surface-hover);
 }
 
