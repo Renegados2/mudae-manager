@@ -6,8 +6,8 @@ import Character from "../domain/character.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreOrder,
-    restoreRemoved, sortItems, SortOptions,
+    createGroup, deleteFromGroup, deleteItem, deleteItems, gatherInCategory, matchForCategory, moveCharacters, moveInGroup,
+    moveItem, renameGroup, restoreGathered, restoreOrder, restoreRemoved, sortItems, SortOptions,
 } from "../domain/operations.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
@@ -217,6 +217,35 @@ export async function chooseCategory(ids: readonly number[], name: string, fromG
     if (document.querySelector("dialog[open]")) return; // segunda pulsación mientras se leían las categorías
     const choice = await openCategoryPicker(t.move.toCategory(name), options);
     if (choice) await moveToCategory(ids, fromGroupId, choice.id, true);
+}
+
+/** Lleva a una categoría los personajes de la colección que salen en una lista pegada. Se puede deshacer. */
+export async function sortListIntoCategory(collectionId: number, names: readonly string[], groupId: number): Promise<void> {
+    try {
+        let before: DashboardItem[] = [];
+        let ids: number[] = [];
+        let missing = 0;
+        const after = await update(collectionId, items => {
+            before = items;
+            const match = matchForCategory(items, names, groupId);
+            ids = match.ids;
+            missing = match.missing.length;
+            return gatherInCategory(items, ids, groupId);
+        });
+        const target = nameOf(after, groupId, t.category.fallbackName);
+        const notFound = missing > 0 ? ` ${t.filtered.notFound(missing)}` : "";
+        if (ids.length === 0) {
+            showToast(t.filtered.nothingToMove(target) + notFound, { duration: UNDO_DURATION_MS });
+        } else {
+            const name = t.characters(ids.length);
+            const undo = () => update(collectionId, current => restoreGathered(current, before, ids));
+            offerUndo(t.move.moved(name, target) + notFound, undo, t.undo.restored(name, ids.length), t.undo.failed(name));
+        }
+    } catch (err) {
+        console.error("No se pudo clasificar la lista:", err);
+        showToast(t.filtered.failed);
+    }
+    notifyDataChanged();
 }
 
 // ---- ordenar

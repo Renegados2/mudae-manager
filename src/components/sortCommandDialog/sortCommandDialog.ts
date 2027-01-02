@@ -111,7 +111,7 @@ function renderCommand(command: string, index: number, total: number): HTMLEleme
     return section;
 }
 
-async function copyText(text: string, source: HTMLTextAreaElement): Promise<boolean> {
+export async function copyText(text: string, source: HTMLTextAreaElement | HTMLInputElement): Promise<boolean> {
     try {
         await navigator.clipboard.writeText(text);
         return true;
