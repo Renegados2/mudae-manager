@@ -8,8 +8,10 @@ import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
 import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
 import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
-import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
+import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
+import { seedExample } from "../app/example.js";
+import { isExample } from "../lib/exampleMode.js";
 import { takeJump } from "../app/jump.js";
 import { nameOf, topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
@@ -232,7 +234,8 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
-mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
+// La copia de seguridad es de los datos reales: en el ejemplo no se ofrece.
+if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
@@ -250,5 +253,7 @@ mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), a
 })
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
-render()
+// En el ejemplo, primero se rellena; el aviso pinta la cuadrícula y la barra lateral.
+if (isExample) void seedExample().then(notifyDataChanged)
+else void render()
 showQueuedNotice() // p. ej. el resumen que deja la página de importar

@@ -3,7 +3,7 @@ import { imageFallback } from "./imageFallback.js";
 
 /** Pone la imagen de un personaje. Si las imágenes están apagadas o esa se ha retirado, pone un dibujo y no pide nada a la red. */
 export function setCharacterImage(img: HTMLImageElement, url: string, name: string): void {
-    if (isHidden(url)) {
+    if (!url || isHidden(url)) { // sin enlace: los del ejemplo de la portada
         img.src = drawing(name);
         return;
     }
