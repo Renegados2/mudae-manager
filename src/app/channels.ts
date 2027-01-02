@@ -3,6 +3,8 @@
 export const DATA_CHANGED_EVENT = "mudae:data-changed";
 /** La búsqueda ha cambiado qué cards se ven (se lanza sobre el contenedor de cards). */
 export const FILTERED_EVENT = "mudae:filtered";
+/** Quita la búsqueda y el rango de kakera; se lanza en la cuadrícula. */
+export const CLEAR_FILTERS_EVENT = "mudae:clear-filters";
 
 export function collectionHash(collectionId: number): string {
     return `#collection-${collectionId}`;

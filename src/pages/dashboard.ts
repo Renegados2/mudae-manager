@@ -6,9 +6,9 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
-import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
+import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, editNote, fillByKakera, moveSelection, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
+import { followOutsideChanges, openCollection, openItems, OpenCollection } from "../app/collections.js";
+import { collectionHash, CLEAR_FILTERS_EVENT, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { seedExample } from "../app/example.js";
 import { isExample } from "../lib/exampleMode.js";
@@ -20,12 +20,16 @@ import { mountSortCommandButton } from "../components/sortCommandDialog/sortComm
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
+import { mountStatistics } from "../components/statistics/statistics.js"
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
+import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
+import { openFillDialog, openPositionDialog } from "../components/moveDialogs/moveDialogs.js";
 import { t } from "../i18n/index.js";
 import { enableCardMenu } from "../components/cardMenu/cardMenu.js";
+import "../lib/offline.js";
 
 const cardContainerID = 'character-card-container'
 /** Los esqueletos solo aparecen si la lectura tarda más que esto (evita el parpadeo cuando es instantánea). */
@@ -49,6 +53,29 @@ renameButton.hidden = true
 renameButton.addEventListener('click', () => { if (openGroup) renameCategory(openGroup.id!, openGroup.name) })
 document.querySelector('.page-heading')?.after(renameButton)
 
+/** Flecha para volver a la colección desde una categoría. Solo en pantallas estrechas, que no ven la barra lateral. */
+const backLink = document.createElement('a')
+backLink.className = 'back-btn'
+backLink.textContent = '←'
+backLink.title = t.category.back
+backLink.setAttribute('aria-label', t.category.back)
+backLink.hidden = true
+document.querySelector('.page-heading')?.before(backLink)
+
+/** Encima de las cards de una categoría: meter personajes según su kakera. */
+const fillButton = document.createElement('button')
+fillButton.type = 'button'
+fillButton.className = 'btn-secondary fill-btn'
+fillButton.textContent = t.fill.button
+fillButton.hidden = true
+fillButton.addEventListener('click', async () => {
+    const group = openGroup
+    if (!group) return
+    const items = await openItems()
+    if (!document.querySelector('dialog[open]')) openFillDialog(items, group, range => { void fillByKakera(group.id!, range) })
+})
+characterCardContainer.before(fillButton)
+
 const HOME_TITLE = pageTitle?.textContent ?? ''
 const HOME_DOCUMENT_TITLE = document.title
 
@@ -62,8 +89,7 @@ let baseSubtitle = '' // subtítulo de la vista sin búsqueda (totales)
 /** Pinta el subtítulo: los totales o, con la búsqueda activa, "X of Y" según las cards visibles. */
 function updateSubtitle() {
     if (!pageSubtitle) return
-    const query = document.querySelector<HTMLInputElement>('.search-input')?.value.trim() ?? ''
-    if (query && characterCardContainer.getAttribute('aria-busy') !== 'true') {
+    if (characterCardContainer.hasAttribute('data-filtered') && characterCardContainer.getAttribute('aria-busy') !== 'true') {
         const total = topLevelCards(characterCardContainer).length
         pageSubtitle.textContent = t.search.shown(visibleCards(characterCardContainer).length, total)
     } else {
@@ -76,12 +102,8 @@ function showJump() {
     const id = takeJump()
     const card = id === null ? undefined : topLevelCards(characterCardContainer).find(c => c.dataset.itemId === String(id))
     if (!card) return
-    const search = document.querySelector<HTMLInputElement>('.search-input')
-    if (search?.value) {
-        // El filtro podría estar ocultándola.
-        search.value = ''
-        search.dispatchEvent(new Event('input'))
-    }
+    // Un filtro podría estar ocultándola.
+    if (characterCardContainer.hasAttribute('data-filtered')) characterCardContainer.dispatchEvent(new Event(CLEAR_FILTERS_EVENT))
     // En microtarea para ir después de `restoreFocus`, que también espera a una.
     queueMicrotask(() => {
         card.focus({ preventScroll: true })
@@ -108,7 +130,8 @@ function enableView(groupId: number | null, label: string, onBack?: () => void) 
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
         moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory,
         (card) => renameCategory(Number(card.dataset.itemId), nameOf(card)),
-        (card) => chooseCopy([Number(card.dataset.itemId)], nameOf(card), groupId))
+        (card) => chooseCopy([Number(card.dataset.itemId)], nameOf(card), groupId),
+        (card) => editNote(Number(card.dataset.itemId), nameOf(card), card.dataset.note ?? ''))
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
@@ -171,7 +194,8 @@ async function render() {
     lastCollectionId = open.current.id
     lastViewKey = group ? group.id! : null
     openGroup = group
-    renameButton.hidden = !group
+    renameButton.hidden = backLink.hidden = fillButton.hidden = !group
+    if (group) backLink.href = collectionHash(open.current.id)
 
     disposeView?.() // corta un arrastre a medias: sus cards pueden cambiar de sitio
     if (previousView !== lastViewKey) characterCardContainer.replaceChildren()
@@ -235,8 +259,15 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
-// La copia de seguridad es de los datos reales: en el ejemplo no se ofrece.
-if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
+mountStatistics(document.querySelector<HTMLElement>('.sidebar-nav'), async () => {
+    const { current } = await openCollection()
+    return { collection: current, items: await openItems() }
+})
+// La copia de seguridad y el historial son de los datos reales: en el ejemplo no se ofrecen.
+if (!isExample) {
+    mountHistory(document.querySelector<HTMLElement>('.sidebar-nav'))
+    mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
+}
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
@@ -246,6 +277,7 @@ const paintedGroupId = () => characterCardContainer.dataset.groupId ? Number(cha
 mountSelection(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, {
     onMove: (ids) => chooseCategory(ids, t.characters(ids.length), paintedGroupId()),
     onDelete: (ids) => deleteCharacters(ids, paintedGroupId()),
+    onPosition: (ids, total) => openPositionDialog(ids.length, total, position => { void moveSelection(ids, paintedGroupId(), position) }),
     onCopy: (ids) => chooseCopy(ids, t.characters(ids.length), paintedGroupId()),
 })
 mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))

@@ -1,9 +1,11 @@
 import Character from "./character.js";
 import { CollectionWithItems } from "./collection.js";
 import DashboardItem from "./dashboardItem.js";
+import { ImportRecord } from "./history.js";
 
 const APP = "mudae-manager";
-const VERSION = 1;
+/** 2: añade el historial de importaciones, que en las copias de la 1 no está. */
+const VERSION = 3;
 const MAX_IMAGE_LENGTH = 300_000;
 
 /** Por qué no vale un archivo: no es una copia, la hizo una versión más nueva o tiene datos que no cuadran. */
@@ -23,22 +25,24 @@ const isIcon = (image: string) => image.length <= MAX_IMAGE_LENGTH && /^data:ima
  * Lo que `parseBackup` rechazaría se sanea aquí, para que una copia propia siempre se pueda restaurar.
  */
 export function buildBackup(content: readonly CollectionWithItems[], now: Date): string {
-    const character = ({ name, kakera, imgUrl }: Character) => ({
+    const character = ({ name, kakera, imgUrl, note }: Character) => ({
         name,
         kakera: Number.isFinite(kakera) && kakera >= 0 ? kakera : 0,
         imgUrl: isHttps(imgUrl ?? "") ? imgUrl : "",
+        ...(note && { note }),
     });
     return JSON.stringify({
         app: APP,
         version: VERSION,
         exportedAt: now.toISOString(),
-        collections: content.map(({ collection, items }) => ({
+        collections: content.map(({ collection, items, history }) => ({
             name: collection.name,
             color: collection.color,
             image: collection.image,
             items: items.map(item => item.type === "group"
                 ? { type: item.type, name: item.name, characters: item.characters.map(character) }
                 : { type: item.type, ...character(item) }),
+            history: history?.map(({ date, characters, kakera, added, removed, changes }) => ({ date, characters, kakera, added, removed, changes })),
         })),
     });
 }
@@ -65,8 +69,26 @@ export function parseBackup(text: string): CollectionWithItems[] {
         return {
             collection: { name: filledText(raw.name, "name"), color, ...(image && { image }) },
             items: list(raw.items, "items").map(parseItem),
+            history: raw.history === undefined ? [] : list(raw.history, "history").map(parseRecord),
         };
     });
+}
+
+function parseRecord(value: unknown): ImportRecord {
+    const raw = object(value, "history");
+    const date = amount(raw.date, "date");
+    if (Number.isNaN(new Date(date).getTime())) throw new BackupError("damaged", "date");
+    return {
+        date,
+        characters: amount(raw.characters, "characters"),
+        kakera: amount(raw.kakera, "kakera"),
+        added: amount(raw.added, "added"),
+        removed: amount(raw.removed, "removed"),
+        changes: list(raw.changes, "changes").map(change => {
+            const [name, before, after] = list(change, "change");
+            return [filledText(name, "name"), amount(before, "kakera"), amount(after, "kakera")];
+        }),
+    };
 }
 
 function parseItem(value: unknown): DashboardItem {
@@ -80,9 +102,10 @@ function parseItem(value: unknown): DashboardItem {
 
 function parseCharacter(value: unknown): Character {
     const raw = object(value, "character");
-    if (typeof raw.kakera !== "number" || !Number.isFinite(raw.kakera) || raw.kakera < 0) throw new BackupError("damaged", "kakera");
+    const kakera = amount(raw.kakera, "kakera");
     if (typeof raw.imgUrl !== "string" || (raw.imgUrl !== "" && !isHttps(raw.imgUrl))) throw new BackupError("damaged", "imgUrl");
-    return { name: filledText(raw.name, "name"), kakera: raw.kakera, imgUrl: raw.imgUrl };
+    if (raw.note !== undefined && typeof raw.note !== "string") throw new BackupError("damaged", "note");
+    return { name: filledText(raw.name, "name"), kakera, imgUrl: raw.imgUrl, ...(raw.note && { note: raw.note }) };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -94,6 +117,11 @@ function object(value: unknown, what: string): Record<string, unknown> {
 
 function list(value: unknown, what: string): unknown[] {
     if (!Array.isArray(value)) throw new BackupError("damaged", what);
+    return value;
+}
+
+function amount(value: unknown, what: string): number {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0) throw new BackupError("damaged", what);
     return value;
 }
 

@@ -88,6 +88,63 @@ export function moveCharacter(
     return moveCharacters(items, [characterId], fromGroupId, toGroupId);
 }
 
+/** Lleva varios elementos de una vista, juntos y en el orden que tenían, a partir de la posición `newPos`. */
+export function moveBlock(items: readonly DashboardItem[], ids: readonly number[], groupId: number | null, newPos: number): DashboardItem[] {
+    if (!Number.isFinite(newPos)) throw new Error(`Posición no válida: ${newPos}`);
+    const wanted = new Set(ids);
+    const block = <T extends { id?: number }>(list: readonly T[]): T[] => {
+        const rest = list.filter(i => !wanted.has(i.id!));
+        const at = Math.min(Math.max(Math.round(newPos), 1), rest.length + 1) - 1;
+        rest.splice(at, 0, ...list.filter(i => wanted.has(i.id!)));
+        return rest;
+    };
+    if (groupId === null) return block(items);
+    const group = groupById(items, groupId);
+    return withCharacters(items, group, block(group.characters));
+}
+
+export interface KakeraRange {
+    min: number;
+    max?: number;
+    /** Coger también los que ya están en otras categorías. */
+    fromCategories: boolean;
+}
+
+/** Personajes que entrarían en la categoría `groupId` por su kakera, agrupados por dónde están ahora. */
+export function kakeraMatches(items: readonly DashboardItem[], groupId: number, { min, max = Infinity, fromCategories }: KakeraRange): Map<number | null, number[]> {
+    const matches = new Map<number | null, number[]>();
+    const add = (c: Character, from: number | null) => {
+        if (c.kakera < min || c.kakera > max) return;
+        if (!matches.has(from)) matches.set(from, []);
+        matches.get(from)!.push(c.id!);
+    };
+    for (const item of items) {
+        if (item.type === "character") add(item, null);
+        else if (fromCategories && item.id !== groupId) item.characters.forEach(c => add(c, item.id!));
+    }
+    return matches;
+}
+
+/** Mete en la categoría los personajes que da `kakeraMatches`. */
+export function fillGroup(items: readonly DashboardItem[], groupId: number, range: KakeraRange): DashboardItem[] {
+    let result = [...items];
+    for (const [from, ids] of kakeraMatches(items, groupId, range)) result = moveCharacters(result, ids, from, groupId);
+    return result;
+}
+
+/**
+ * Mueve personajes a una categoría recién creada y la coloca donde estaba el mejor puesto de ellos (el más cercano al 1).
+ * Si salen de otra categoría, queda justo detrás de esa.
+ */
+export function moveIntoNewGroup(
+    items: readonly DashboardItem[], ids: readonly number[], fromGroupId: number | null, groupId: number
+): DashboardItem[] {
+    const position = fromGroupId === null
+        ? items.findIndex(i => ids.includes(i.id!)) + 1
+        : indexOfItem(items, fromGroupId) + 2;
+    return moveItem(moveCharacters(items, ids, fromGroupId, groupId), groupId, position);
+}
+
 /** Borra varios elementos del primer nivel (`null`) o de una categoría. Los que ya no están se ignoran. */
 export function deleteItems(items: readonly DashboardItem[], ids: readonly number[], groupId: number | null): DashboardItem[] {
     const gone = new Set(ids);
@@ -170,6 +227,39 @@ export function restoreOrder(
     return restore(result, before, i => options.categories !== "keep" || !isGroup(i));
 }
 
+/**
+ * Deshace un movimiento de `ids` (`before` es la colección de antes; `toGroupId`, adónde fueron) sobre la colección tal como
+ * está ahora: los que siguen en el destino vuelven a su categoría y a su orden. Si la categoría de la que salieron ya no
+ * existe, vuelven sueltos. `createdGroupId`: categoría creada para el movimiento, que se quita si se queda vacía.
+ */
+export function restoreMoved(
+    current: readonly DashboardItem[], before: readonly DashboardItem[], ids: readonly number[], toGroupId: number | null,
+    createdGroupId?: number
+): DashboardItem[] {
+    const wanted = new Set(ids);
+    const origin = new Map<number, number | null>();
+    for (const item of before) {
+        if (wanted.has(item.id!)) origin.set(item.id!, null);
+        if (item.type === "group") for (const c of item.characters) if (wanted.has(c.id!)) origin.set(c.id!, item.id!);
+    }
+    const exists = (list: readonly DashboardItem[], id: number | null) => id === null || list.some(i => i.id === id);
+    const here: readonly { id?: number }[] = toGroupId === null ? current
+        : exists(current, toGroupId) ? groupById(current, toGroupId).characters : [];
+    const present = new Set(here.map(i => i.id));
+
+    let result = [...current];
+    const views = new Set(origin.values());
+    for (const from of views) {
+        const back = [...origin].filter(([id, group]) => group === from && present.has(id)).map(([id]) => id);
+        if (back.length > 0) result = moveCharacters(result, back, toGroupId, exists(result, from) ? from : null);
+    }
+    const order: SortOptions = { by: "name", descending: false, categories: "mixed", inside: false };
+    for (const view of views) {
+        if (exists(result, view)) result = restoreOrder(result, before, view, order);
+    }
+    return result.filter(i => !(i.id === createdGroupId && i.type === "group" && i.characters.length === 0));
+}
+
 /** Borra un personaje de primer nivel o una categoría con todos sus personajes. */
 export function deleteItem(items: readonly DashboardItem[], id: number): DashboardItem[] {
     return items.filter(i => i.id !== id);
@@ -178,6 +268,23 @@ export function deleteItem(items: readonly DashboardItem[], id: number): Dashboa
 export function deleteFromGroup(items: readonly DashboardItem[], groupId: number, characterId: number): DashboardItem[] {
     const group = groupById(items, groupId);
     return withCharacters(items, group, group.characters.filter(c => c.id !== characterId));
+}
+
+/** Pone o quita (con "") la nota de un personaje, esté suelto o en una categoría. */
+export function setNote(items: readonly DashboardItem[], characterId: number, note: string): DashboardItem[] {
+    const noted = <T extends Character>(character: T): T => {
+        if ((character.note ?? "") === note) return character;
+        const { note: _old, ...rest } = character;
+        return (note ? { ...rest, note } : rest) as T;
+    };
+    for (const item of items) {
+        if (item.type === "character") {
+            if (item.id === characterId) return items.map(i => i === item ? noted(item) : i);
+        } else if (item.characters.some(c => c.id === characterId)) {
+            return withCharacters(items, item, item.characters.map(c => c.id === characterId ? noted(c) : c));
+        }
+    }
+    throw new Error(`No existe el personaje ${characterId}`);
 }
 
 /** Añade una categoría vacía al final. Si ya existe una con ese nombre, no cambia nada. */

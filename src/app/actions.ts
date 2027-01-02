@@ -1,3 +1,4 @@
+import { openNoteDialog } from "../components/noteDialog/noteDialog.js";
 import { openCategoryPicker, openPicker, PickerOption } from "../components/categoryPicker/categoryPicker.js";
 import { openRenameDialog } from "../components/renameDialog/renameDialog.js";
 import { queueToast, showToast, takeQueuedToast } from "../components/toast/toast.js";
@@ -7,9 +8,10 @@ import { DiscordOrder } from "../domain/collection.js";
 import DashboardItem from "../domain/dashboardItem.js";
 import Group from "../domain/group.js";
 import {
-    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, moveCharacters, moveInGroup, moveItem, renameGroup, restoreCopied,
-    restoreOrder, restoreRemoved, sortItems, SortOptions,
+    addCharacters, createGroup, deleteFromGroup, deleteItem, deleteItems, fillGroup, KakeraRange, kakeraMatches, moveBlock, moveCharacters,
+    moveInGroup, moveIntoNewGroup, moveItem, renameGroup, restoreCopied, restoreMoved, restoreOrder, restoreRemoved, setNote, sortItems, SortOptions,
 } from "../domain/operations.js";
+import { ImportRecord, importRecord } from "../domain/history.js";
 import { applyImport, diffImport } from "../domain/importDiff.js";
 import { collectionStats } from "../domain/stats.js";
 import { flattenNames, orderAfterImport } from "../domain/sortCommand.js";
@@ -107,6 +109,8 @@ interface ImportRemoval {
     before: DashboardItem[];
     /** Ids de los personajes borrados. */
     removed: number[];
+    /** Lo apuntado en el historial, para corregirlo al recuperarlos. */
+    record: ImportRecord | null;
 }
 
 /**
@@ -115,10 +119,11 @@ interface ImportRemoval {
  */
 export async function importCharacters(collectionId: number, characters: readonly Character[], remove: readonly Character[]): Promise<string> {
     let before: DashboardItem[] = [];
+    let record: ImportRecord | null = null;
     const after = await update(collectionId, items => {
         before = items;
         return applyImport(items, characters, remove);
-    });
+    }, (old, current) => record = importRecord(old, current, Date.now()));
     const { added, updated, missing } = diffImport(before, characters);
     await learnOrder(collectionId, after, characters);
     const stillMissing = new Set(diffImport(after, characters).missing.map(m => m.character.id));
@@ -126,7 +131,7 @@ export async function importCharacters(collectionId: number, characters: readonl
 
     const summary = t.import.summary(added.length, updated.length, removed.length);
     const message = summary ? t.import.complete(summary) : `${t.import.unchanged}.`;
-    const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed } : undefined;
+    const undo: ImportRemoval | undefined = removed.length > 0 ? { collectionId, before, removed, record } : undefined;
     if (!queueToast(message, undo)) queueToast(message); // no cabe: al menos, el resumen
     return summary;
 }
@@ -151,7 +156,7 @@ export function showQueuedNotice(): void {
         showToast(queued.message);
         return;
     }
-    const { collectionId, before, removed } = removal;
+    const { collectionId, before, removed, record } = removal;
     const after = removed.reduce<DashboardItem[]>((items, id) => {
         const group = items.find(i => i.type === "group" && i.characters.some(c => c.id === id));
         return group ? deleteFromGroup(items, group.id!, id) : deleteItem(items, id);
@@ -159,7 +164,9 @@ export function showQueuedNotice(): void {
     const name = t.characters(removed.length);
     offerUndo(
         queued.message,
-        () => update(collectionId, current => restoreRemoved(current, before, after)),
+        () => update(collectionId, current => restoreRemoved(current, before, after),
+            // Sin esto, el historial enseñaría una bajada del total que se ha deshecho.
+            (_, current) => record && { ...record, ...collectionStats(current), removed: 0 }),
         t.undo.restored(name, removed.length), t.undo.failed(name), t.undo.removal,
     );
 }
@@ -176,16 +183,38 @@ const cardsIn = (items: readonly DashboardItem[], groupId: number | null): reado
 };
 
 /**
- * Guarda el nuevo puesto de una card que el arrastre ya ha movido en pantalla: ni anuncia ni repinta.
+ * Guarda un cambio que recoloca `ids` (que acaban en `toGroupId`) y, si de verdad cambia algo, ofrece deshacerlo.
+ * `message` es el aviso, con la colección de antes y la de después.
+ */
+async function applyMove(
+    ids: () => readonly number[], toGroupId: number | null, change: (items: DashboardItem[]) => DashboardItem[],
+    message: (before: DashboardItem[], after: DashboardItem[]) => string, createdGroupId?: number
+): Promise<DashboardItem[]> {
+    const collectionId = (await openCollection()).current.id;
+    let before: DashboardItem[] = [];
+    const after = await update(collectionId, items => {
+        before = items;
+        return change(items);
+    });
+    if (after.length !== before.length || after.some((item, i) => item !== before[i])) {
+        const moved = ids();
+        const undo = () => update(collectionId, current => restoreMoved(current, before, moved, toGroupId, createdGroupId));
+        offerUndo(message(before, after), undo, t.undo.moved, t.undo.moveFailed);
+    }
+    return after;
+}
+
+/**
+ * Guarda el nuevo puesto de una card que el arrastre ya ha movido en pantalla: no repinta.
  * Si falla, avisa y lanza el error, para que el arrastre la devuelva a su sitio.
  */
 export async function saveOrder(id: number, groupId: number | null, position: number): Promise<DashboardItem[]> {
     let name = t.card.fallbackName;
     try {
-        return await changeItems(items => {
+        return await applyMove(() => [id], groupId, items => {
             name = nameOf(cardsIn(items, groupId), id, name);
             return groupId === null ? moveItem(items, id, position) : moveInGroup(items, groupId, id, position);
-        });
+        }, (_before, after) => t.move.movedToPosition(name, position, cardsIn(after, groupId).length));
     } catch (err) {
         showToast(t.move.failed(name));
         throw err;
@@ -195,24 +224,55 @@ export async function saveOrder(id: number, groupId: number | null, position: nu
 /** Menú de la card: Move to top / position… / bottom. */
 export async function moveToPosition(id: number, groupId: number | null, position: number): Promise<void> {
     try {
-        const cards = cardsIn(await saveOrder(id, groupId, position), groupId);
-        announce(t.move.movedToPosition(nameOf(cards, id, t.card.fallbackName), position, cards.length));
+        await saveOrder(id, groupId, position);
     } catch (err) {
         console.error("No se pudo mover la card:", err);
     }
     notifyDataChanged();
 }
 
-/** Mueve personajes entre la colección (`null`) y las categorías. `notify`: avisar en pantalla (al arrastrar ya se ve dónde cae). */
-export async function moveToCategory(ids: readonly number[], fromGroupId: number | null, toGroupId: number | null, notify = false): Promise<void> {
+/** Lleva los personajes seleccionados, juntos, a partir de la posición `position` de la vista. */
+export async function moveSelection(ids: readonly number[], groupId: number | null, position: number): Promise<void> {
+    const name = t.characters(ids.length);
+    try {
+        await applyMove(() => ids, groupId, items => moveBlock(items, ids, groupId, position), () => t.move.movedBlock(name, position));
+    } catch (err) {
+        console.error("No se pudo mover la selección:", err);
+        showToast(t.move.failed(name));
+    }
+    notifyDataChanged();
+}
+
+/** Mete en la categoría los personajes con el kakera de `range`. */
+export async function fillByKakera(groupId: number, range: KakeraRange): Promise<void> {
+    let ids: number[] = [];
+    let category = t.category.fallbackName;
+    try {
+        await applyMove(() => ids, groupId, items => {
+            category = nameOf(items, groupId, category);
+            ids = [...kakeraMatches(items, groupId, range).values()].flat();
+            return fillGroup(items, groupId, range);
+        }, () => t.move.moved(t.characters(ids.length), category));
+    } catch (err) {
+        console.error("No se pudo llenar la categoría:", err);
+        showToast(t.move.failed(category));
+    }
+    notifyDataChanged();
+}
+
+/** Mueve personajes entre la colección (`null`) y las categorías. `createdGroupId`: el destino se acaba de crear para esto. */
+export async function moveToCategory(
+    ids: readonly number[], fromGroupId: number | null, toGroupId: number | null, createdGroupId?: number
+): Promise<void> {
     let name = ids.length === 1 ? t.card.fallbackName : t.characters(ids.length);
     try {
-        const items = await changeItems(current => {
+        await applyMove(() => ids, toGroupId, current => {
             if (ids.length === 1) name = nameOf(cardsIn(current, fromGroupId), ids[0], name);
-            return moveCharacters(current, ids, fromGroupId, toGroupId);
-        });
-        const message = t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(items, toGroupId, t.category.fallbackName));
-        if (notify) showToast(message); else announce(message);
+            return createdGroupId === undefined
+                ? moveCharacters(current, ids, fromGroupId, toGroupId)
+                : moveIntoNewGroup(current, ids, fromGroupId, createdGroupId);
+        }, (_before, after) => t.move.moved(name, toGroupId === null ? t.move.collection : nameOf(after, toGroupId, t.category.fallbackName)),
+        createdGroupId);
     } catch (err) {
         console.error("No se pudo mover el personaje:", err);
         showToast(t.move.failed(name));
@@ -225,23 +285,37 @@ export async function chooseCategory(ids: readonly number[], name: string, fromG
     const groups = (await openItems()).filter((i): i is Group => i.type === "group" && i.id !== fromGroupId);
     const options: PickerOption[] = groups.map(g => ({ id: g.id!, label: g.name }));
     if (fromGroupId !== null) options.unshift({ id: null, label: t.move.toCollection });
-    if (options.length === 0) {
-        showToast(t.move.noCategories);
-        return;
-    }
     if (document.querySelector("dialog[open]")) return; // segunda pulsación mientras se leían las categorías
     const choice = await openCategoryPicker(t.move.toCategory(name), options);
-    if (choice) await moveToCategory(ids, fromGroupId, choice.id, true);
+    if (!choice) return;
+    if (choice.create === undefined) await moveToCategory(ids, fromGroupId, choice.id);
+    else if (choice.create === "") {
+        openRenameDialog("", name => moveToNewCategory(ids, fromGroupId, name), {
+            title: t.category.newTitle, submit: t.category.create, failed: t.category.createFailed,
+        });
+    } else {
+        await moveToNewCategory(ids, fromGroupId, choice.create).catch(err => {
+            console.error("No se pudo crear la categoría:", err);
+            showToast(t.category.createFailed);
+        });
+    }
+}
+
+/** Crea la categoría (o usa la que ya se llame así) y mete los personajes. */
+async function moveToNewCategory(ids: readonly number[], fromGroupId: number | null, name: string): Promise<void> {
+    const known = new Set((await openItems()).map(i => i.id));
+    const group = await createCategory(name);
+    await moveToCategory(ids, fromGroupId, group.id!, known.has(group.id) ? undefined : group.id);
 }
 
 // ---- copiar a otra colección
 
 /**
  * Añade `characters` a la colección `collectionId`, y dentro de la categoría `category` si se da (se crea si falta). Los que
- * ya están (por nombre) no se duplican ni cambian; si están sueltos, entran en la categoría. Se puede deshacer.
+ * ya están (por nombre) no se duplican ni cambian (tampoco su nota); si están sueltos, entran en la categoría. Se puede deshacer.
  */
 async function copyCharacters(collectionId: number, target: string, characters: readonly Character[], category: string | null): Promise<void> {
-    const plain = characters.map(({ name, kakera, imgUrl }): Character => ({ name, kakera, imgUrl }));
+    const plain = characters.map(({ name, kakera, imgUrl, note }): Character => ({ name, kakera, imgUrl, ...(note && { note }) }));
     const names = new Set(plain.map(c => c.name));
     let before: DashboardItem[] = [];
     let after = await update(collectionId, items => {
@@ -346,6 +420,22 @@ export function renameCategory(id: number, current: string): void {
     openRenameDialog(current, async (name) => {
         await changeItems(items => renameGroup(items, id, name));
         announce(t.category.renamed(name));
+        notifyDataChanged();
+    });
+}
+
+// ---- notas
+
+/** Abre la nota privada de un personaje. Guardarla vacía la quita; el cambio se puede deshacer. */
+export function editNote(id: number, name: string, current: string): void {
+    if (document.querySelector("dialog[open]")) return;
+    openNoteDialog(name, current, async (note) => {
+        if (note === current) return;
+        // Deshacer se aplica a esta colección aunque mientras tanto se haya abierto otra.
+        const collectionId = (await openCollection()).current.id;
+        await update(collectionId, items => setNote(items, id, note));
+        const undo = () => update(collectionId, items => setNote(items, id, current));
+        offerUndo(note ? t.note.saved(name) : t.note.removed(name), undo, t.note.undone, t.note.undoFailed);
         notifyDataChanged();
     });
 }

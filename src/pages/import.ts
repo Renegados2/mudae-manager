@@ -1,5 +1,5 @@
 import { importCharacters } from "../app/actions.js";
-import { followOutsideChanges, openCollection } from "../app/collections.js";
+import { followOutsideChanges, openCollection, openItems } from "../app/collections.js";
 import { onDataChanged } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
 import { debug } from "../env.js";
@@ -11,11 +11,14 @@ import { keepData } from "../lib/persist.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { importReview } from "../components/importReview/importReview.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
+import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
+import { mountStatistics } from "../components/statistics/statistics.js"
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
 import { t } from "../i18n/index.js";
+import "../lib/offline.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
@@ -201,6 +204,11 @@ window.addEventListener('pageshow', (e) => {
 })
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
+mountStatistics(document.querySelector<HTMLElement>('.sidebar-nav'), async () => {
+    const { current } = await openCollection()
+    return { collection: current, items: await openItems() }
+})
+mountHistory(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))

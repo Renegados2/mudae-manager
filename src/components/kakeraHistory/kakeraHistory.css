@@ -1,0 +1,130 @@
+.history-chart {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--input-bg);
+  border-radius: var(--radius-sm);
+}
+
+.history-readout,
+.history-axis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.history-readout strong {
+  color: var(--text);
+  font-size: 18px;
+}
+
+.history-chart svg {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  touch-action: pan-y; /* en horizontal, el dedo recorre la gráfica */
+}
+
+.history-line {
+  fill: none;
+  stroke: var(--kakera);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.history-marker {
+  fill: var(--kakera);
+  stroke: var(--input-bg);
+  stroke-width: 2;
+}
+
+.history-guide {
+  stroke: var(--line);
+}
+
+.history-heading {
+  margin: 20px 0 4px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.history-entry {
+  border-top: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+
+/* El triángulo de abrir va en la columna de la izquierda; sin nada que abrir, se queda vacía. */
+.history-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  position: relative;
+  padding: 8px 0 8px 18px;
+}
+
+summary.history-head {
+  cursor: pointer;
+}
+
+summary.history-head::before {
+  content: '▸';
+  position: absolute;
+  top: 8px;
+  left: 2px;
+  color: var(--muted);
+}
+
+[open] > summary.history-head::before {
+  content: '▾';
+}
+
+.history-title,
+.history-total {
+  color: var(--text);
+}
+
+.history-summary {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.history-entry ul {
+  max-height: 320px;
+  margin: 0 0 12px;
+  padding: 4px 12px;
+  overflow: auto;
+  list-style: none;
+  background: var(--input-bg);
+  border-radius: var(--radius-sm);
+}
+
+.history-entry li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.history-entry li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.history-name {
+  flex: 1;
+  min-width: 40%;
+}
+
+.history-values {
+  color: var(--muted);
+}
+
+.history-up { color: #4ac27b; }
+.history-down { color: #f38688; }
