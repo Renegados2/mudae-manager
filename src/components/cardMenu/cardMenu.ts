@@ -1,5 +1,6 @@
 import { GRABBED_CLASS, isTopLevelCard, nameOf, topLevelCardOf, topLevelCards } from "../../grid/gridCards.js";
 import { t } from "../../i18n/index.js";
+import { showToast } from "../toast/toast.js";
 import "./cardMenu.css";
 
 /** Mueve `card` a `position` (1..`total`, contando toda la colección aunque la búsqueda esté filtrando). */
@@ -11,6 +12,16 @@ export function parsePosition(value: string, max: number): number | null {
     if (!/^\d+$/.test(text)) return null;
     const n = Number(text);
     return n >= 1 && n <= max ? n : null;
+}
+
+/** Copia `$im <nombre>` (ver el personaje en Mudae) y avisa; si el portapapeles falla, lo dice. */
+async function copyViewCommand(name: string): Promise<void> {
+    try {
+        await navigator.clipboard.writeText(`$im ${name}`);
+        showToast(t.move.viewCopied(name));
+    } catch {
+        showToast(t.move.viewFailed);
+    }
 }
 
 /**
@@ -114,6 +125,7 @@ export function enableCardMenu(
         );
         if (card.dataset.itemType === 'character') {
             el.append(item(t.move.category, false, () => { close(true); onMoveToCategory(card); }));
+            el.append(item(t.move.viewInMudae, false, () => { close(true); void copyViewCommand(nameOf(card)); }));
         } else {
             el.append(item(t.category.rename, false, () => { close(true); onRename(card); }));
         }
