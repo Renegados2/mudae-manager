@@ -48,3 +48,34 @@
     contain-intrinsic-height: auto 320px;
   }
 }
+/* Flecha para volver desde una categoría: con la barra lateral a la vista no hace falta */
+.back-btn {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .back-btn {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    margin: 0 4px 0 -10px;
+    border-radius: var(--radius-sm);
+    color: var(--text-normal);
+    font-size: 22px;
+  }
+
+  .back-btn[hidden] {
+    display: none;
+  }
+
+  /* Dentro de una categoría la flecha ocupa el sitio del botón del menú: con los dos no cabe el título */
+  .content-header:has(.back-btn:not([hidden])) .menu-btn {
+    display: none;
+  }
+
+  .back-btn:active {
+    background: var(--surface-active);
+  }
+}

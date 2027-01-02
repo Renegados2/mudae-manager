@@ -2,7 +2,7 @@
 // Riesgo que cubre: se mueve a quien no sale en la lista, se pierde un personaje o Deshacer no lo devuelve a su sitio.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { gatherInCategory, matchForCategory, restoreGathered } from "../../src/domain/operations.ts";
+import { gatherInCategory, matchForCategory, restoreMoved } from "../../src/domain/operations.ts";
 
 const saved = (id, name, position) => ({ id, name, kakera: 1, imgUrl: "x", position });
 const collection = () => [
@@ -25,8 +25,8 @@ test("deshacer los devuelve a su sitio sin recuperar lo borrado después", () =>
     const before = collection();
     const { ids } = matchForCategory(before, list, 5);
     const after = gatherInCategory(before, ids, 5);
-    assert.deepEqual(names(restoreGathered(after, before, ids)), names(before));
+    assert.deepEqual(names(restoreMoved(after, before, ids, 5)), names(before));
     const [favs, zero] = after;
     const withoutRem = [favs, { ...zero, characters: zero.characters.filter(c => c.name !== "Rem") }];
-    assert.deepEqual(names(restoreGathered(withoutRem, before, ids)), [["favs", ["Ram", "Emilia"]], ["zero", ["Puck"]], "Beatrice"]);
+    assert.deepEqual(names(restoreMoved(withoutRem, before, ids, 5)), [["favs", ["Ram", "Emilia"]], ["zero", ["Puck"]], "Beatrice"]);
 });

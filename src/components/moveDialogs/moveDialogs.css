@@ -1,0 +1,43 @@
+.rename-field + .rename-field {
+  margin-top: 12px;
+}
+
+.fill-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.fill-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.app-dialog .fill-count {
+  min-height: 1.5em;
+  margin: 0;
+}
+
+/* El botón "Add" sin nada que añadir no está "cargando" */
+.app-dialog .btn-primary:disabled {
+  cursor: default;
+}
+
+/* Encima de las cards de la categoría abierta */
+.fill-btn {
+  margin: 0 0 16px;
+}
+
+.fill-btn[hidden] {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .fill-btn {
+    min-height: 44px;
+  }
+}

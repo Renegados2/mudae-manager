@@ -121,16 +121,17 @@ async function sortPasted(field: HTMLTextAreaElement): Promise<void> {
         if (!choice) return;
 
         let id = choice.id;
+        let created: number | undefined;
         if (id === null) {
             try {
-                id = (await createCategory(choice.name)).id!;
+                id = created = (await createCategory(choice.name)).id!;
             } catch (err) {
                 console.error("No se pudo crear la categoría:", err);
                 showToast(t.category.createFailed);
                 return;
             }
         }
-        await sortListIntoCategory(collectionId, names, id);
+        await sortListIntoCategory(collectionId, names, id, created);
     } catch (err) {
         console.error("No se pudo clasificar la lista:", err);
         showToast(t.filtered.failed);

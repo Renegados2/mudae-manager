@@ -2,8 +2,11 @@ import { t } from "../../i18n/index.js";
 import { dialogButton, openDialog } from "../dialog/dialog.js";
 import "./renameDialog.css";
 
-/** Pregunta el nombre nuevo de una categoría. Si `onRename` falla (p. ej. el nombre ya existe), sigue abierto y lo dice. */
-export function openRenameDialog(current: string, onRename: (name: string) => Promise<void>): void {
+/** Pregunta el nombre de una categoría. Si `onRename` falla (p. ej. el nombre ya existe), sigue abierto y lo dice. */
+export function openRenameDialog(
+    current: string, onRename: (name: string) => Promise<void>,
+    texts = { title: t.category.renameTitle, submit: t.category.renameSubmit, failed: t.category.renameFailed }
+): void {
     const input = document.createElement('input');
     input.type = 'text';
     input.required = true;
@@ -21,7 +24,7 @@ export function openRenameDialog(current: string, onRename: (name: string) => Pr
     error.hidden = true;
     input.addEventListener('input', () => { error.hidden = true; });
 
-    const save = dialogButton(t.category.renameSubmit, 'btn-primary');
+    const save = dialogButton(texts.submit, 'btn-primary');
     save.type = 'submit';
     const actions = document.createElement('div');
     actions.className = 'app-dialog-actions';
@@ -43,14 +46,14 @@ export function openRenameDialog(current: string, onRename: (name: string) => Pr
         } catch (err) {
             console.error("renameDialog: no se pudo renombrar:", err);
             save.disabled = false;
-            error.textContent = t.category.renameFailed;
+            error.textContent = texts.failed;
             error.hidden = false;
             input.focus();
             error.scrollIntoView({ block: 'nearest' }); // con el móvil en horizontal, el teclado deja muy poco a la vista
         }
     });
 
-    const dialog = openDialog(t.category.renameTitle, form);
+    const dialog = openDialog(texts.title, form);
     input.focus();
     input.select();
 }
