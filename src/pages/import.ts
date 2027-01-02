@@ -16,13 +16,13 @@ import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
-import { t } from "../i18n/index.js";
+import { home, t } from "../i18n/index.js";
 import "../lib/offline.js";
 
 const BUTTON_ID = "btnImport"
 const TEXTAREA_ID = "rawCharacters"
 
-const DASHBOARD_URL = "/"
+const DASHBOARD_URL = home
 const MIN_LOADING_MS = 700      // para que la animación se vea aunque la importación sea instantánea
 const SUCCESS_HOLD_MS = 1800    // tiempo con el check y el resumen visibles antes de redirigir
 const LEAVE_MS = 250            // fundido de salida del panel
@@ -207,5 +207,5 @@ mountFilteredList(importData, importButton.parentElement)
 mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
-mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
+mountShortcutsHelp(document.querySelector<HTMLElement>('.site-footer'))
 mountSideMenu(document.getElementById('side-menu'))

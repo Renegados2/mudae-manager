@@ -36,10 +36,15 @@ export const sidebarHtml = `<aside class="sidebar">
         </a>
     </nav>
     <div class="sidebar-footer">
-        <a class="sidebar-guide" href="/guides/export-mudae-list">{{guideExportLink}}</a>
-        <a class="sidebar-guide" href="/guides/sort-mudae-harem">{{guideSortLink}}</a>
-        <p class="sidebar-hint">{{storage}}</p>
-        <p class="sidebar-hint">{{disclaimer}}</p>
-        <p class="sidebar-hint">{{rights}}</p>
+        <nav class="sidebar-languages" aria-label="{{language}}"><!--languages--></nav>
     </div>
 </aside>`;
+
+/** Pie de todas las páginas, debajo del contenido. Se inserta al compilar, detrás de `</main>`. */
+export const footerHtml = `<footer class="site-footer">
+    <a class="footer-guide" href="/guides/export-mudae-list">{{guideExportLink}}</a>
+    <a class="footer-guide" href="/guides/sort-mudae-harem">{{guideSortLink}}</a>
+    <p class="footer-hint">{{storage}}</p>
+    <p class="footer-hint">{{disclaimer}}</p>
+    <p class="footer-hint">{{rights}}</p>
+</footer>`;

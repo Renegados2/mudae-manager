@@ -1,6 +1,7 @@
 import { Place } from "../domain/quickFind.js";
 import { channelHash, collectionHash, currentChannelId, notifyDataChanged, routeCollectionId } from "./channels.js";
 import { openCollection } from "./collections.js";
+import { home } from "../i18n/index.js";
 
 const KEY = "mudae:jump";
 
@@ -16,7 +17,7 @@ export async function jumpTo(place: Place): Promise<void> {
     }
 
     if (!document.getElementById("character-card-container")) {
-        location.assign(`/${hash}`);
+        location.assign(`${home}${hash}`);
         return;
     }
     if (routeCollectionId() === null) {

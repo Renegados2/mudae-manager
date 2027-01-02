@@ -1,6 +1,6 @@
 .shortcuts-btn {
   appearance: none;
-  margin-top: 6px;
+  margin: 0;
   padding: 0;
   color: var(--muted-dark);
   background: none;

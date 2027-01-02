@@ -27,7 +27,7 @@ export const enPages = {
     introFeature3: "Reorder with the mouse, with touch or with the keyboard, or sort automatically by kakera or name.",
     introFeature4: "Import again later to add new characters and update kakera values. Your order and categories stay.",
     introFeature5: "Keep a separate collection for each Discord server, and save them all to a backup file.",
-    introDisclaimer: `Mudae Manager is an independent tool. It is not affiliated with Mudae or Discord. Character images belong to their respective owners and are not stored on this site. To have an image removed, write to <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
+    introDisclaimer: `Character images belong to their respective owners and are not stored on this site. To have an image removed, write to <a class="text-link" href="mailto:${contactEmail}">${contactEmail}</a>.`,
 
     guideExportLink: "How to export your list",
     guideSortLink: "How to sort your harem",

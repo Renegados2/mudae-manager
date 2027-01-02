@@ -270,7 +270,7 @@ mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
 if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
-mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
+mountShortcutsHelp(document.querySelector<HTMLElement>('.site-footer'))
 // La barra de búsqueda va antes que los botones: el CSS los coloca por orden.
 mountSearchBar(document.querySelector<HTMLElement>('.content-header'), characterCardContainer)
 const paintedGroupId = () => characterCardContainer.dataset.groupId ? Number(characterCardContainer.dataset.groupId) : null
