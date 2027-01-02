@@ -8,6 +8,7 @@ import Character from "../domain/character.js";
 import { diffImport } from "../domain/importDiff.js";
 import { parseCharacterList } from "../domain/parser.js";
 import { keepData } from "../lib/persist.js";
+import { mountFilteredList } from "../components/filteredList/filteredList.js";
 import { mountBackup } from "../components/backupDialog/backupDialog.js";
 import { importReview } from "../components/importReview/importReview.js";
 import { mountCollectionRail } from "../components/collectionRail/collectionRail.js";
@@ -204,6 +205,7 @@ window.addEventListener('pageshow', (e) => {
 })
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
+mountFilteredList(importData, importButton.parentElement)
 mountStatistics(document.querySelector<HTMLElement>('.sidebar-nav'), async () => {
     const { current } = await openCollection()
     return { collection: current, items: await openItems() }
