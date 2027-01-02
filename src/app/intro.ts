@@ -1,3 +1,5 @@
+import { isExample } from "../lib/exampleMode.js";
+
 /** Clave repetida en el script de `index.html`, que la lee antes de pintar la página. */
 const KEY = "mudae:has-collection";
 
@@ -6,6 +8,8 @@ const KEY = "mudae:has-collection";
  * Lo recuerda para la próxima visita: así quien ya tiene colección no la ve ni un instante al cargar.
  */
 export function showIntro(show: boolean): void {
+    // En el ejemplo no se enseña nunca, y no cuenta como tener colección.
+    if (isExample) return;
     document.documentElement.toggleAttribute("data-has-collection", !show);
     try {
         if (show) localStorage.removeItem(KEY);
