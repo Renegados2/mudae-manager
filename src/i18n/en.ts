@@ -168,6 +168,8 @@ export const en = {
     },
     statistics: {
         title: "Statistics",
+        open: "Statistics and kakera history",
+        overview: "Overview",
         copy: (collection: string) => `${collection}, as it is now.`,
         empty: "No characters yet.",
         failed: "Could not read your collection. Try again.",

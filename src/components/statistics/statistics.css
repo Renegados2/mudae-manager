@@ -85,3 +85,101 @@
   border-radius: 2px;
   background: var(--accent);
 }
+
+/* El botón va a la derecha del título, en su misma línea */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-row .page-title {
+  min-width: 0;
+}
+
+.statistics-btn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-block: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.statistics-btn[hidden] {
+  display: none;
+}
+
+.statistics-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.statistics-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.stats-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  background: var(--input-bg);
+  border-radius: var(--radius-sm);
+}
+
+.stats-tab {
+  appearance: none;
+  flex: 1;
+  min-height: 32px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.stats-tab[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--surface-active);
+}
+
+/* Con el dedo: 44 px que pulsar, aunque ocupe menos para no cortar el título en un teléfono */
+@media (hover: none), (pointer: coarse) {
+  .title-row {
+    gap: 4px;
+  }
+
+  .statistics-btn {
+    position: relative;
+    width: 24px;
+  }
+
+  .statistics-btn::before {
+    content: "";
+    position: absolute;
+    inset: -8px -10px;
+  }
+
+  .stats-tab {
+    min-height: 44px;
+  }
+}
+
+/* En un teléfono, el título algo menor: si no, el botón lo corta */
+@media (max-width: 480px) {
+  .title-row .page-title {
+    font-size: 15px;
+  }
+}

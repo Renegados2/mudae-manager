@@ -22,7 +22,7 @@ import { mountCollectionRail } from "../components/collectionRail/collectionRail
 import { mountSideMenu } from "../components/sidebar/sideMenu.js";
 import { mountStatistics } from "../components/statistics/statistics.js"
 import { mountChannelList } from "../components/sidebarChannels/sidebarChannels.js";
-import { mountHistory } from "../components/kakeraHistory/kakeraHistory.js";
+import { loadHistory } from "../components/kakeraHistory/kakeraHistory.js";
 import { mountQuickFinder } from "../components/quickFinder/quickFinder.js";
 import { mountSearchBar } from "../components/searchBar/searchBar.js";
 import { mountShortcutsHelp } from "../components/shortcutsHelp/shortcutsHelp.js";
@@ -52,6 +52,12 @@ renameButton.textContent = '✎'
 renameButton.hidden = true
 renameButton.addEventListener('click', () => { if (openGroup) renameCategory(openGroup.id!, openGroup.name) })
 document.querySelector('.page-heading')?.after(renameButton)
+
+/** Estadísticas e historial de la colección, junto a su nombre. En el ejemplo no hay historial. */
+const statisticsButton = pageTitle && mountStatistics(pageTitle, async () => {
+    const { current } = await openCollection()
+    return { collection: current, items: await openItems() }
+}, isExample ? undefined : loadHistory)
 
 /** Flecha para volver a la colección desde una categoría. Solo en pantallas estrechas, que no ven la barra lateral. */
 const backLink = document.createElement('a')
@@ -195,6 +201,7 @@ async function render() {
     lastViewKey = group ? group.id! : null
     openGroup = group
     renameButton.hidden = backLink.hidden = fillButton.hidden = !group
+    if (statisticsButton) statisticsButton.hidden = !!group // son de toda la colección
     if (group) backLink.href = collectionHash(open.current.id)
 
     disposeView?.() // corta un arrastre a medias: sus cards pueden cambiar de sitio
@@ -259,15 +266,8 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
-mountStatistics(document.querySelector<HTMLElement>('.sidebar-nav'), async () => {
-    const { current } = await openCollection()
-    return { collection: current, items: await openItems() }
-})
-// La copia de seguridad y el historial son de los datos reales: en el ejemplo no se ofrecen.
-if (!isExample) {
-    mountHistory(document.querySelector<HTMLElement>('.sidebar-nav'))
-    mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
-}
+// La copia de seguridad es de los datos reales: en el ejemplo no se ofrece.
+if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))

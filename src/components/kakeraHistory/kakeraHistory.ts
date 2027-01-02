@@ -1,7 +1,6 @@
 import { openHistory } from "../../app/collections.js";
 import { byDifference, ImportRecord, KakeraChange, overallChanges } from "../../domain/history.js";
 import { t } from "../../i18n/index.js";
-import { openDialog } from "../dialog/dialog.js";
 import "./kakeraHistory.css";
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -9,32 +8,15 @@ const WIDTH = 400;
 const HEIGHT = 120;
 const PADDING = 8; // para que no se corten los puntos de los extremos
 
-/** Botón "Kakera history" en `nav` (la navegación lateral). El historial no se lee hasta pulsarlo. */
-export function mountHistory(nav: HTMLElement | null): void {
-    if (!nav) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'nav-item';
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>';
-    const label = document.createElement('span');
-    label.textContent = t.history.title;
-    button.append(label);
-    button.addEventListener('click', () => { void openHistoryDialog(); });
-    nav.append(button);
-}
-
-async function openHistoryDialog(): Promise<void> {
-    let content: HTMLElement[];
+/** La pestaña "Kakera history" de las estadísticas. El historial no se lee hasta abrirla. */
+export async function loadHistory(): Promise<HTMLElement[]> {
     try {
         const { name, records } = await openHistory();
-        content = [text('p', 'app-dialog-copy', records.length > 0 ? t.history.copy(name) : t.history.empty), ...historyContent(records)];
+        return [text('p', 'app-dialog-copy', records.length > 0 ? t.history.copy(name) : t.history.empty), ...historyContent(records)];
     } catch (err) {
         console.error("kakeraHistory: no se pudo leer el historial:", err);
-        content = [text('p', 'app-dialog-error', t.history.failed)];
+        return [text('p', 'app-dialog-error', t.history.failed)];
     }
-    if (document.querySelector('dialog[open]')) return; // segunda pulsación mientras se leía
-    openDialog(t.history.title, ...content);
 }
 
 /** Gráfica del total, cambios acumulados e importaciones, la más reciente primero. */
