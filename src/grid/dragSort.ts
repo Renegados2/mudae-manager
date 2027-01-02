@@ -239,7 +239,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         const candidates = nearCards().filter(c => !c.classList.contains(SEARCH_HIDDEN_CLASS));
         const byId = new Map(candidates.map(c => [cardId(c), c]));
         const slots: SlotCard[] = candidates.map(c => ({ id: cardId(c), type: itemTypeOf(c), rect: layoutRect(c, base) }));
-        const decision = resolveDrop(slots, a.x, a.y, cardId(a.card), itemTypeOf(a.card));
+        const decision = resolveDrop(slots, a.x, a.y, cardId(a.card), itemTypeOf(a.card), container.dataset.layout === "list");
 
         if (decision.kind === "into") {
             const target = byId.get(decision.targetId);
@@ -299,6 +299,7 @@ export function enableDragSort(container: HTMLElement, onReorder: ReorderHandler
         for (const attr of ["data-item-id", "tabindex", "role", "aria-label"]) ghost.removeAttribute(attr);
         ghost.classList.remove(GRABBED_CLASS, SEARCH_HIDDEN_CLASS);
         ghost.classList.add(GHOST_CLASS);
+        if (container.dataset.layout === "list") ghost.classList.add("in-list");
         ghost.setAttribute("aria-hidden", "true");
         ghost.style.translate = "";
         ghost.style.transition = "";
