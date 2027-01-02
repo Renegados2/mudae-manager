@@ -6,10 +6,12 @@ import { renderCards, renderEmptyState, renderSkeletons } from "../grid/renderer
 import { DRAG_DROP_EVENT, DropDetail, enableDragSort } from "../grid/dragSort.js";
 import { captureGridFocus, enableGridKeyboard } from "../grid/gridKeyboard.js";
 import { mountSelection } from "../grid/selection.js";
-import { chooseCategory, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
-import { followOutsideChanges, openCollection, OpenCollection, openItems } from "../app/collections.js";
-import { collectionHash, currentChannelId, FILTERED_EVENT, onDataChanged, routeCollectionId } from "../app/channels.js";
+import { chooseCategory, chooseCopy, deleteCard, deleteCharacters, moveToCategory, moveToPosition, renameCategory, saveOrder, showQueuedNotice, sortView } from "../app/actions.js";
+import { followOutsideChanges, openCollection, OpenCollection } from "../app/collections.js";
+import { collectionHash, currentChannelId, FILTERED_EVENT, notifyDataChanged, onDataChanged, routeCollectionId } from "../app/channels.js";
 import { showIntro } from "../app/intro.js";
+import { seedExample } from "../app/example.js";
+import { isExample } from "../lib/exampleMode.js";
 import { takeJump } from "../app/jump.js";
 import { nameOf, topLevelCards, visibleCards } from "../grid/gridCards.js";
 import { characterStats, collectionStats, formatStats } from "../domain/stats.js";
@@ -105,7 +107,8 @@ function enableView(groupId: number | null, label: string, onBack?: () => void) 
     // El menú devuelve el foco a la card al cerrarse, y el repintado se lo conserva en su sitio nuevo.
     const disposeMenu = enableCardMenu(characterCardContainer, (card, position) =>
         moveToPosition(Number(card.dataset.itemId), groupId, position), pickCategory,
-        (card) => renameCategory(Number(card.dataset.itemId), nameOf(card)))
+        (card) => renameCategory(Number(card.dataset.itemId), nameOf(card)),
+        (card) => chooseCopy([Number(card.dataset.itemId)], nameOf(card), groupId))
     disposeView = () => { disposeDrag(); disposeKeys(); disposeMenu(); disposeView = null }
 }
 
@@ -232,7 +235,8 @@ characterCardContainer.addEventListener(DRAG_DROP_EVENT, (e) => {
 characterCardContainer.addEventListener(FILTERED_EVENT, updateSubtitle)
 
 mountCollectionRail(document.querySelector<HTMLElement>('.collection-rail'))
-mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
+// La copia de seguridad es de los datos reales: en el ejemplo no se ofrece.
+if (!isExample) mountBackup(document.querySelector<HTMLElement>('.sidebar-nav'))
 const refreshChannels = mountChannelList(document.querySelector<HTMLElement>('.sidebar-nav'))
 mountSideMenu(document.getElementById('side-menu'))
 mountShortcutsHelp(document.querySelector<HTMLElement>('.sidebar-footer'))
@@ -242,10 +246,16 @@ const paintedGroupId = () => characterCardContainer.dataset.groupId ? Number(cha
 mountSelection(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, {
     onMove: (ids) => chooseCategory(ids, t.characters(ids.length), paintedGroupId()),
     onDelete: (ids) => deleteCharacters(ids, paintedGroupId()),
+    onCopy: (ids) => chooseCopy(ids, t.characters(ids.length), paintedGroupId()),
 })
 mountAutoSortButton(document.querySelector<HTMLElement>('.content-header'), characterCardContainer, (options) => sortView(paintedGroupId(), options))
-mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), openItems)
+mountSortCommandButton(document.querySelector<HTMLElement>('.content-header'), async () => {
+    const { current } = await openCollection()
+    return { collectionId: current.id, items: await getAll(current.id), order: current.discordOrder ?? {} }
+})
 mountQuickFinder(document.querySelector<HTMLElement>('.content-header'))
 
-render()
+// En el ejemplo, primero se rellena; el aviso pinta la cuadrícula y la barra lateral.
+if (isExample) void seedExample().then(notifyDataChanged)
+else void render()
 showQueuedNotice() // p. ej. el resumen que deja la página de importar
